@@ -1,0 +1,5872 @@
+[
+ {
+  "model": "openai/gpt-oss-120b",
+  "label": "gpt-oss-120b",
+  "maker": "OpenAI",
+  "app": "todo",
+  "tier": "easy",
+  "input_tokens": 617,
+  "output_tokens": 5548,
+  "cost_usd": 0.003421,
+  "gen_s": 14.7,
+  "finish_reason": "stop",
+  "files": 5,
+  "endpoints": 6,
+  "loc": 546,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": true
+   },
+   {
+    "name": "contract test",
+    "passed": true
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": true
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": true
+   },
+   {
+    "name": "build (vite)",
+    "passed": true
+   }
+  ],
+  "failed": [],
+  "first_failure_log": "",
+  "verified": true,
+  "wall_s": 23.3
+ },
+ {
+  "model": "deepseek-ai/DeepSeek-V4-Pro",
+  "label": "DeepSeek V4 Pro",
+  "maker": "DeepSeek",
+  "app": "todo",
+  "tier": "easy",
+  "input_tokens": 585,
+  "output_tokens": 5980,
+  "cost_usd": 0.021954,
+  "gen_s": 26.7,
+  "finish_reason": "stop",
+  "files": 5,
+  "endpoints": 6,
+  "loc": 589,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": false
+   },
+   {
+    "name": "contract test",
+    "passed": false
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": true
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": true
+   },
+   {
+    "name": "build (vite)",
+    "passed": true
+   }
+  ],
+  "failed": [
+   "pytest",
+   "contract test"
+  ],
+  "first_failure_log": "First failure (of 1):\n_ ERROR collecting data/bench_oneshot/projects/deepseek-v4-pro/todo/backend/test_app.py _\nbackend\\test_app.py:4: in <module>\n    from app import app, init_db, DB_PATH\nbackend\\app.py:134: in <module>\n    filter: Optional[str] = Query(None, enum=[\"done\", \"open\"]),\n                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE   TypeError: Query() got an unexpected keyword argument 'enum'\n\n=========================== short test summary info ===========================\nERROR backend\\test_app.py - TypeError: Query() got an unexpected keyword argu...\n!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!\n1 error in 0.57s",
+  "verified": false,
+  "wall_s": 35.0
+ },
+ {
+  "model": "nvidia/nemotron-3-super-120b-a12b",
+  "label": "Nemotron 3 Super",
+  "maker": "NVIDIA",
+  "app": "todo",
+  "tier": "easy",
+  "input_tokens": 579,
+  "output_tokens": 8269,
+  "cost_usd": 0.007616,
+  "gen_s": 36.8,
+  "finish_reason": "stop",
+  "files": 5,
+  "endpoints": 7,
+  "loc": 536,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": false
+   },
+   {
+    "name": "contract test",
+    "passed": false
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": true
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": false
+   },
+   {
+    "name": "build (vite)",
+    "passed": false
+   }
+  ],
+  "failed": [
+   "pytest",
+   "contract test",
+   "typecheck (tsc)",
+   "build (vite)"
+  ],
+  "first_failure_log": "^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nC:\\Users\\NAMAN MAHADULE\\AppData\\Local\\Programs\\Python\\Python314\\Lib\\contextlib.py:627: in close\n    self.__exit__(None, None, None)\nC:\\Users\\NAMAN MAHADULE\\AppData\\Local\\Programs\\Python\\Python314\\Lib\\contextlib.py:619: in __exit__\n    raise exc\nC:\\Users\\NAMAN MAHADULE\\AppData\\Local\\Programs\\Python\\Python314\\Lib\\contextlib.py:604: in __exit__\n    if cb(*exc_details):\n       ^^^^^^^^^^^^^^^^\nbackend\\app.py:129: in create_task\n    id=row[\"id\"],\n       ^^^^^^^^^\nE   TypeError: tuple indices must be integers or slices, not str\n\n=========================== short test summary info ===========================\nFAILED backend\\test_app.py::test_task_crud_and_filter - TypeError: tuple indi...\n1 failed, 1 passed in 1.04s",
+  "verified": false,
+  "wall_s": 45.0
+ },
+ {
+  "model": "openai/gpt-oss-120b",
+  "label": "gpt-oss-120b",
+  "maker": "OpenAI",
+  "app": "contacts",
+  "tier": "medium",
+  "input_tokens": 620,
+  "output_tokens": 6580,
+  "cost_usd": 0.004041,
+  "gen_s": 15.2,
+  "finish_reason": "stop",
+  "files": 5,
+  "endpoints": 8,
+  "loc": 632,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": true
+   },
+   {
+    "name": "contract test",
+    "passed": true
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": true
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": true
+   },
+   {
+    "name": "build (vite)",
+    "passed": true
+   }
+  ],
+  "failed": [],
+  "first_failure_log": "",
+  "verified": true,
+  "wall_s": 26.7
+ },
+ {
+  "model": "Qwen/Qwen3.5-397B-A17B",
+  "label": "Qwen 3.5 397B",
+  "maker": "Alibaba",
+  "app": "todo",
+  "tier": "easy",
+  "input_tokens": 585,
+  "output_tokens": 6822,
+  "cost_usd": 0.02491,
+  "gen_s": 44.1,
+  "finish_reason": "stop",
+  "files": 7,
+  "endpoints": 6,
+  "loc": 586,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": true
+   },
+   {
+    "name": "contract test",
+    "passed": true
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": true
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": true
+   },
+   {
+    "name": "build (vite)",
+    "passed": true
+   }
+  ],
+  "failed": [],
+  "first_failure_log": "",
+  "verified": true,
+  "wall_s": 55.1
+ },
+ {
+  "model": "deepseek-ai/DeepSeek-V4-Pro",
+  "label": "DeepSeek V4 Pro",
+  "maker": "DeepSeek",
+  "app": "contacts",
+  "tier": "medium",
+  "input_tokens": 588,
+  "output_tokens": 7495,
+  "cost_usd": 0.027262,
+  "gen_s": 32.9,
+  "finish_reason": "stop",
+  "files": 5,
+  "endpoints": 8,
+  "loc": 819,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": false
+   },
+   {
+    "name": "contract test",
+    "passed": true
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": true
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": true
+   },
+   {
+    "name": "build (vite)",
+    "passed": true
+   }
+  ],
+  "failed": [
+   "pytest"
+  ],
+  "first_failure_log": "First failure (of 1):\nbackend\\test_app.py:181: in test_unauthorized\n    assert resp.status_code == 403\nE   assert 401 == 403\nE    +  where 401 = <Response [401 Unauthorized]>.status_code\n\n=========================== short test summary info ===========================\nFAILED backend\\test_app.py::TestContacts::test_unauthorized - assert 401 == 403\n1 failed, 17 passed in 1.05s",
+  "verified": false,
+  "wall_s": 42.0
+ },
+ {
+  "model": "Qwen/Qwen3.5-397B-A17B",
+  "label": "Qwen 3.5 397B",
+  "maker": "Alibaba",
+  "app": "contacts",
+  "tier": "medium",
+  "input_tokens": 588,
+  "output_tokens": 8521,
+  "cost_usd": 0.031028,
+  "gen_s": 53.7,
+  "finish_reason": "stop",
+  "files": 7,
+  "endpoints": 8,
+  "loc": 691,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": true
+   },
+   {
+    "name": "contract test",
+    "passed": true
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": false
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": true
+   },
+   {
+    "name": "build (vite)",
+    "passed": true
+   }
+  ],
+  "failed": [
+   "no placeholders"
+  ],
+  "first_failure_log": "src\\App.tsx: window.alert instead of in-app feedback",
+  "verified": false,
+  "wall_s": 62.1
+ },
+ {
+  "model": "openai/gpt-oss-120b",
+  "label": "gpt-oss-120b",
+  "maker": "OpenAI",
+  "app": "ecommerce",
+  "tier": "hard",
+  "input_tokens": 621,
+  "output_tokens": 9308,
+  "cost_usd": 0.005678,
+  "gen_s": 22.1,
+  "finish_reason": "stop",
+  "files": 6,
+  "endpoints": 12,
+  "loc": 884,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": true
+   },
+   {
+    "name": "contract test",
+    "passed": true
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": false
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": true
+   },
+   {
+    "name": "build (vite)",
+    "passed": true
+   }
+  ],
+  "failed": [
+   "no placeholders"
+  ],
+  "first_failure_log": "src\\App.tsx: window.alert instead of in-app feedback",
+  "verified": false,
+  "wall_s": 30.8
+ },
+ {
+  "model": "nvidia/nemotron-3-super-120b-a12b",
+  "label": "Nemotron 3 Super",
+  "maker": "NVIDIA",
+  "app": "ecommerce",
+  "tier": "hard",
+  "input_tokens": 583,
+  "output_tokens": 19899,
+  "cost_usd": 0.018084,
+  "gen_s": 85.0,
+  "finish_reason": "stop",
+  "files": 10,
+  "endpoints": 10,
+  "loc": 937,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": true
+   },
+   {
+    "name": "contract test",
+    "passed": false
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": true
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": false
+   },
+   {
+    "name": "build (vite)",
+    "passed": false
+   }
+  ],
+  "failed": [
+   "contract test",
+   "typecheck (tsc)",
+   "build (vite)"
+  ],
+  "first_failure_log": "pi/products/{product_id}: route exists but has no record for the sample id (404); response not verified\nok   GET /api/cart -> 200\nok   GET /api/orders -> 200\nFAIL POST /api/register: protected endpoint answered 200 WITHOUT a token (expected 401/403)\nFAIL POST /api/register: expected status 200, got 400: {\"detail\":\"Username already exists\"}\nFAIL POST /api/login: protected endpoint answered 200 WITHOUT a token (expected 401/403)\nFAIL POST /api/checkout: expected status 201, got 400: {\"detail\":\"Cart is empty\"}\nFAIL GET /api/categories: protected endpoint answered 200 WITHOUT a token (expected 401/403)\nFAIL GET /api/products: protected endpoint answered 200 WITHOUT a token (expected 401/403)\nFAIL GET /api/products/{product_id}: protected endpoint answered 404 WITHOUT a token (expected 401/403)",
+  "verified": false,
+  "wall_s": 92.7
+ },
+ {
+  "model": "deepseek-ai/DeepSeek-V4-Pro",
+  "label": "DeepSeek V4 Pro",
+  "maker": "DeepSeek",
+  "app": "ecommerce",
+  "tier": "hard",
+  "input_tokens": 589,
+  "output_tokens": 9436,
+  "cost_usd": 0.034057,
+  "gen_s": 50.6,
+  "finish_reason": "stop",
+  "files": 5,
+  "endpoints": 11,
+  "loc": 956,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": false
+   },
+   {
+    "name": "contract test",
+    "passed": false
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": false
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": true
+   },
+   {
+    "name": "build (vite)",
+    "passed": true
+   }
+  ],
+  "failed": [
+   "pytest",
+   "contract test",
+   "no placeholders"
+  ],
+  "first_failure_log": "First failure (of 2):\nbackend\\test_app.py:123: in test_cart_remove\n    resp = client.delete(\"/api/cart\", json={\"product_id\": 1}, headers=auth_headers)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE   TypeError: Client.delete() got an unexpected keyword argument 'json'\n\n=========================== short test summary info ===========================\nFAILED backend\\test_app.py::test_cart_remove - TypeError: Client.delete() got...\nFAILED backend\\test_app.py::test_unauthorized - assert 401 == 403\n2 failed, 18 passed in 1.30s",
+  "verified": false,
+  "wall_s": 60.0
+ },
+ {
+  "model": "Qwen/Qwen3.5-397B-A17B",
+  "label": "Qwen 3.5 397B",
+  "maker": "Alibaba",
+  "app": "ecommerce",
+  "tier": "hard",
+  "input_tokens": 589,
+  "output_tokens": 9870,
+  "cost_usd": 0.035885,
+  "gen_s": 62.0,
+  "finish_reason": "stop",
+  "files": 5,
+  "endpoints": 10,
+  "loc": 832,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": true
+   },
+   {
+    "name": "contract test",
+    "passed": true
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": false
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": false
+   },
+   {
+    "name": "build (vite)",
+    "passed": true
+   }
+  ],
+  "failed": [
+   "no placeholders",
+   "typecheck (tsc)"
+  ],
+  "first_failure_log": "src\\App.tsx: window.alert instead of in-app feedback",
+  "verified": false,
+  "wall_s": 70.7
+ },
+ {
+  "model": "google/gemma-3-27b-it",
+  "label": "Gemma 3 27B",
+  "maker": "Google",
+  "app": "todo",
+  "tier": "easy",
+  "input_tokens": 610,
+  "output_tokens": 5236,
+  "cost_usd": 0.001632,
+  "gen_s": 363.9,
+  "finish_reason": "stop",
+  "files": 7,
+  "endpoints": 8,
+  "loc": 437,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": false
+   },
+   {
+    "name": "contract test",
+    "passed": false
+   },
+   {
+    "name": "frontend files",
+    "passed": false
+   }
+  ],
+  "failed": [
+   "pytest",
+   "contract test",
+   "frontend files"
+  ],
+  "first_failure_log": "end\\test_app.py:9: in test_register_user\n    assert response.status_code == 201\nE   assert 422 == 201\nE    +  where 422 = <Response [422 Unprocessable Content]>.status_code\n\n=========================== short test summary info ===========================\nFAILED backend\\test_app.py::test_register_user - assert 422 == 201\nFAILED backend\\test_app.py::test_login_user - assert 422 == 200\nFAILED backend\\test_app.py::test_create_task - KeyError: 'token'\nFAILED backend\\test_app.py::test_get_tasks - KeyError: 'token'\nFAILED backend\\test_app.py::test_get_task - KeyError: 'token'\nFAILED backend\\test_app.py::test_update_task - KeyError: 'token'\nFAILED backend\\test_app.py::test_delete_task - KeyError: 'token'\nFAILED backend\\test_app.py::test_filter_tasks - KeyError: 'token'\n8 failed, 2 warnings in 0.54s",
+  "verified": false,
+  "wall_s": 366.7
+ },
+ {
+  "model": "google/gemma-3-27b-it",
+  "label": "Gemma 3 27B",
+  "maker": "Google",
+  "app": "ecommerce",
+  "tier": "hard",
+  "input_tokens": 614,
+  "output_tokens": 4917,
+  "cost_usd": 0.001537,
+  "gen_s": 261.6,
+  "finish_reason": "stop",
+  "files": 11,
+  "endpoints": 10,
+  "loc": 434,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": false
+   },
+   {
+    "name": "contract test",
+    "passed": false
+   },
+   {
+    "name": "frontend files",
+    "passed": false
+   }
+  ],
+  "failed": [
+   "pytest",
+   "contract test",
+   "frontend files"
+  ],
+  "first_failure_log": "First failure (of 5):\nbackend\\test_app.py:9: in test_register\n    assert response.status_code == 201\nE   assert 422 == 201\nE    +  where 422 = <Response [422 Unprocessable Content]>.status_code\n\n=========================== short test summary info ===========================\nFAILED backend\\test_app.py::test_register - assert 422 == 201\nFAILED backend\\test_app.py::test_login - assert 422 == 200\nFAILED backend\\test_app.py::test_cart_operations - KeyError: 'token'\nFAILED backend\\test_app.py::test_checkout - KeyError: 'token'\nFAILED backend\\test_app.py::test_orders - KeyError: 'token'\n5 failed, 2 passed in 0.77s",
+  "verified": false,
+  "wall_s": 264.9
+ },
+ {
+  "model": "openai/gpt-oss-120b",
+  "label": "gpt-oss-120b",
+  "maker": "OpenAI",
+  "app": "bookmarks",
+  "tier": "easy",
+  "input_tokens": 608,
+  "output_tokens": 6358,
+  "cost_usd": 0.003906,
+  "gen_s": 16.7,
+  "finish_reason": "stop",
+  "files": 5,
+  "endpoints": 7,
+  "loc": 672,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": false
+   },
+   {
+    "name": "contract test",
+    "passed": true
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": false
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": true
+   },
+   {
+    "name": "build (vite)",
+    "passed": true
+   }
+  ],
+  "failed": [
+   "pytest",
+   "no placeholders"
+  ],
+  "first_failure_log": " headers=auth_header)\n                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nC:\\Users\\NAMAN MAHADULE\\AppData\\Local\\Programs\\Python\\Python314\\Lib\\contextlib.py:627: in close\n    self.__exit__(None, None, None)\nC:\\Users\\NAMAN MAHADULE\\AppData\\Local\\Programs\\Python\\Python314\\Lib\\contextlib.py:619: in __exit__\n    raise exc\nC:\\Users\\NAMAN MAHADULE\\AppData\\Local\\Programs\\Python\\Python314\\Lib\\contextlib.py:604: in __exit__\n    if cb(*exc_details):\n       ^^^^^^^^^^^^^^^^\nbackend\\app.py:159: in list_bookmarks\n    cur.execute(\nE   sqlite3.OperationalError: no such column: json_each.value\n\n=========================== short test summary info ===========================\nFAILED backend\\test_app.py::test_bookmark_crud_flow - sqlite3.OperationalErro...\n1 failed, 2 passed in 1.03s",
+  "verified": false,
+  "wall_s": 25.8
+ },
+ {
+  "model": "google/gemma-3-27b-it",
+  "label": "Gemma 3 27B",
+  "maker": "Google",
+  "app": "contacts",
+  "tier": "medium",
+  "input_tokens": 612,
+  "output_tokens": 6196,
+  "cost_usd": 0.00192,
+  "gen_s": 358.0,
+  "finish_reason": "stop",
+  "files": 8,
+  "endpoints": 8,
+  "loc": 447,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": false
+   },
+   {
+    "name": "contract test",
+    "passed": false
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": false
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": true
+   },
+   {
+    "name": "build (vite)",
+    "passed": false
+   }
+  ],
+  "failed": [
+   "pytest",
+   "contract test",
+   "no placeholders",
+   "build (vite)"
+  ],
+  "first_failure_log": "e3.OperationalError: no such table: users\n\n=========================== short test summary info ===========================\nFAILED backend\\test_app.py::test_register - sqlite3.OperationalError: no such...\nFAILED backend\\test_app.py::test_login - sqlite3.OperationalError: no such ta...\nFAILED backend\\test_app.py::test_create_contact - sqlite3.OperationalError: n...\nFAILED backend\\test_app.py::test_get_contacts - sqlite3.OperationalError: no ...\nFAILED backend\\test_app.py::test_get_contact - sqlite3.OperationalError: no s...\nFAILED backend\\test_app.py::test_update_contact - sqlite3.OperationalError: n...\nFAILED backend\\test_app.py::test_delete_contact - sqlite3.OperationalError: n...\nFAILED backend\\test_app.py::test_search_contacts - sqlite3.OperationalError: ...\n8 failed, 2 warnings in 1.90s",
+  "verified": false,
+  "wall_s": 366.8
+ },
+ {
+  "model": "deepseek-ai/DeepSeek-V4-Pro",
+  "label": "DeepSeek V4 Pro",
+  "maker": "DeepSeek",
+  "app": "bookmarks",
+  "tier": "easy",
+  "input_tokens": 576,
+  "output_tokens": 6331,
+  "cost_usd": 0.023166,
+  "gen_s": 28.0,
+  "finish_reason": "stop",
+  "files": 5,
+  "endpoints": 6,
+  "loc": 707,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": false
+   },
+   {
+    "name": "contract test",
+    "passed": false
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": true
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": true
+   },
+   {
+    "name": "build (vite)",
+    "passed": true
+   }
+  ],
+  "failed": [
+   "pytest",
+   "contract test"
+  ],
+  "first_failure_log": "First failure (of 5):\nbackend\\test_app.py:18: in test_register\n    assert resp.status_code == 201\nE   assert 200 == 201\nE    +  where 200 = <Response [200 OK]>.status_code\n\n=========================== short test summary info ===========================\nFAILED backend\\test_app.py::test_register - assert 200 == 201\nFAILED backend\\test_app.py::test_list_bookmarks - AssertionError: assert 3 == 2\nFAILED backend\\test_app.py::test_list_bookmarks_filter_by_tag - AssertionErro...\nFAILED backend\\test_app.py::test_delete_bookmark - AssertionError: assert 7 == 0\nFAILED backend\\test_app.py::test_unauthorized - assert 401 == 403\n5 failed, 8 passed in 0.81s",
+  "verified": false,
+  "wall_s": 36.8
+ },
+ {
+  "model": "google/gemma-3-27b-it",
+  "label": "Gemma 3 27B",
+  "maker": "Google",
+  "app": "bookmarks",
+  "tier": "easy",
+  "input_tokens": 600,
+  "output_tokens": 3876,
+  "cost_usd": 0.001223,
+  "gen_s": 63.3,
+  "finish_reason": "stop",
+  "files": 7,
+  "endpoints": 8,
+  "loc": 292,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": false
+   },
+   {
+    "name": "contract test",
+    "passed": false
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": true
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": false
+   },
+   {
+    "name": "build (vite)",
+    "passed": false
+   }
+  ],
+  "failed": [
+   "pytest",
+   "contract test",
+   "typecheck (tsc)",
+   "build (vite)"
+  ],
+  "first_failure_log": "t module 'D:\\nvidia hacakatooh\\agentforge\\data\\bench_oneshot\\projects\\gemma-3-27b\\bookmarks\\backend\\test_app.py'.\nHint: make sure your test modules/packages have valid Python names.\nTraceback:\nC:\\Users\\NAMAN MAHADULE\\AppData\\Local\\Programs\\Python\\Python314\\Lib\\importlib\\__init__.py:88: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nbackend\\test_app.py:3: in <module>\n    from backend.app import app\nbackend\\app.py:7: in <module>\n    import bcrypt\nE   ModuleNotFoundError: No module named 'bcrypt'\n\n=========================== short test summary info ===========================\nERROR backend\\test_app.py\n!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!\n1 error in 0.71s",
+  "verified": false,
+  "wall_s": 70.5
+ },
+ {
+  "model": "Qwen/Qwen3.5-397B-A17B",
+  "label": "Qwen 3.5 397B",
+  "maker": "Alibaba",
+  "app": "bookmarks",
+  "tier": "easy",
+  "input_tokens": 576,
+  "output_tokens": 7288,
+  "cost_usd": 0.026582,
+  "gen_s": 46.0,
+  "finish_reason": "stop",
+  "files": 5,
+  "endpoints": 6,
+  "loc": 596,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": true
+   },
+   {
+    "name": "contract test",
+    "passed": true
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": false
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": true
+   },
+   {
+    "name": "build (vite)",
+    "passed": true
+   }
+  ],
+  "failed": [
+   "no placeholders"
+  ],
+  "first_failure_log": "src\\App.tsx: window.alert instead of in-app feedback",
+  "verified": false,
+  "wall_s": 54.3
+ },
+ {
+  "model": "openai/gpt-oss-120b",
+  "label": "gpt-oss-120b",
+  "maker": "OpenAI",
+  "app": "kanban",
+  "tier": "medium",
+  "input_tokens": 627,
+  "output_tokens": 6754,
+  "cost_usd": 0.004146,
+  "gen_s": 16.5,
+  "finish_reason": "stop",
+  "files": 6,
+  "endpoints": 10,
+  "loc": 652,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": false
+   },
+   {
+    "name": "contract test",
+    "passed": false
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": true
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": true
+   },
+   {
+    "name": "build (vite)",
+    "passed": true
+   }
+  ],
+  "failed": [
+   "pytest",
+   "contract test"
+  ],
+  "first_failure_log": "First failure (of 1):\nbackend\\test_app.py:34: in test_full_flow\n    assert token2 == token  # token refreshed on login\n    ^^^^^^^^^^^^^^^^^^^^^^\nE   AssertionError: assert '3d3dafd3-6d5...-63d4f3fd05bf' == 'fd3e89d0-e7f...-d81d4b94a93e'\nE     \nE     - fd3e89d0-e7f3-4015-a719-d81d4b94a93e\nE     + 3d3dafd3-6d55-4eb1-88e6-63d4f3fd05bf\n\n=========================== short test summary info ===========================\nFAILED backend\\test_app.py::test_full_flow - AssertionError: assert '3d3dafd3...\n1 failed, 1 warning in 0.51s",
+  "verified": false,
+  "wall_s": 27.1
+ },
+ {
+  "model": "google/gemma-3-27b-it",
+  "label": "Gemma 3 27B",
+  "maker": "Google",
+  "app": "kanban",
+  "tier": "medium",
+  "input_tokens": 618,
+  "output_tokens": 7265,
+  "cost_usd": 0.002241,
+  "gen_s": 112.0,
+  "finish_reason": "stop",
+  "files": 5,
+  "endpoints": 0,
+  "loc": 513,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": false
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": true
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": false
+   },
+   {
+    "name": "build (vite)",
+    "passed": false
+   }
+  ],
+  "failed": [
+   "contract valid",
+   "typecheck (tsc)",
+   "build (vite)"
+  ],
+  "first_failure_log": "mapping values are not allowed here\n  in \"<unicode string>\", line 87, column 27:\n                  schema: $ref: '#/components/schemas/Token'\n                              ^",
+  "verified": false,
+  "wall_s": 116.6
+ },
+ {
+  "model": "deepseek-ai/DeepSeek-V4-Pro",
+  "label": "DeepSeek V4 Pro",
+  "maker": "DeepSeek",
+  "app": "kanban",
+  "tier": "medium",
+  "input_tokens": 595,
+  "output_tokens": 6969,
+  "cost_usd": 0.025433,
+  "gen_s": 36.1,
+  "finish_reason": "stop",
+  "files": 5,
+  "endpoints": 8,
+  "loc": 731,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": false
+   },
+   {
+    "name": "contract test",
+    "passed": true
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": true
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": true
+   },
+   {
+    "name": "build (vite)",
+    "passed": true
+   }
+  ],
+  "failed": [
+   "pytest"
+  ],
+  "first_failure_log": "First failure (of 4):\nbackend\\test_app.py:67: in test_list_projects\n    assert len(data) == 2\nE   AssertionError: assert 3 == 2\nE    +  where 3 = len([{'id': 1, 'name': 'My Project', 'owner_id': 4}, {'id': 2, 'name': 'P1', 'owner_id': 4}, {'id': 3, 'name': 'P2', 'owner_id': 4}])\n\n=========================== short test summary info ===========================\nFAILED backend\\test_app.py::test_list_projects - AssertionError: assert 3 == 2\nFAILED backend\\test_app.py::test_get_project - AssertionError: assert 'My Pro...\nFAILED backend\\test_app.py::test_list_tasks - AssertionError: assert 3 == 2\nFAILED backend\\test_app.py::test_unauthorized - assert 401 == 403\n4 failed, 9 passed in 1.18s",
+  "verified": false,
+  "wall_s": 45.4
+ },
+ {
+  "model": "Qwen/Qwen3.5-397B-A17B",
+  "label": "Qwen 3.5 397B",
+  "maker": "Alibaba",
+  "app": "kanban",
+  "tier": "medium",
+  "input_tokens": 595,
+  "output_tokens": 8497,
+  "cost_usd": 0.030946,
+  "gen_s": 54.9,
+  "finish_reason": "stop",
+  "files": 5,
+  "endpoints": 10,
+  "loc": 611,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": true
+   },
+   {
+    "name": "contract test",
+    "passed": true
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": true
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": true
+   },
+   {
+    "name": "build (vite)",
+    "passed": true
+   }
+  ],
+  "failed": [],
+  "first_failure_log": "",
+  "verified": true,
+  "wall_s": 63.3
+ },
+ {
+  "model": "openai/gpt-oss-120b",
+  "label": "gpt-oss-120b",
+  "maker": "OpenAI",
+  "app": "saas-dashboard",
+  "tier": "hard",
+  "input_tokens": 639,
+  "output_tokens": 7235,
+  "cost_usd": 0.004437,
+  "gen_s": 21.6,
+  "finish_reason": "stop",
+  "files": 5,
+  "endpoints": 8,
+  "loc": 728,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": true
+   },
+   {
+    "name": "contract test",
+    "passed": true
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": false
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": true
+   },
+   {
+    "name": "build (vite)",
+    "passed": true
+   }
+  ],
+  "failed": [
+   "no placeholders"
+  ],
+  "first_failure_log": "src\\App.tsx: window.alert instead of in-app feedback",
+  "verified": false,
+  "wall_s": 30.1
+ },
+ {
+  "model": "moonshotai/Kimi-K2.7-Code",
+  "label": "Kimi K2.7 Code",
+  "maker": "Moonshot",
+  "app": "ecommerce",
+  "tier": "hard",
+  "input_tokens": 558,
+  "output_tokens": 13424,
+  "cost_usd": 0.054226,
+  "gen_s": 551.3,
+  "finish_reason": "stop",
+  "files": 12,
+  "endpoints": 11,
+  "loc": 1610,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": false
+   },
+   {
+    "name": "contract test",
+    "passed": true
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": true
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": true
+   },
+   {
+    "name": "build (vite)",
+    "passed": true
+   }
+  ],
+  "failed": [
+   "pytest"
+  ],
+  "first_failure_log": "First failure (of 1):\nbackend\\test_app.py:38: in test_register_and_login\n    assert r3.status_code == 401\nE   assert 422 == 401\nE    +  where 422 = <Response [422 Unprocessable Content]>.status_code\n\n=========================== short test summary info ===========================\nFAILED backend\\test_app.py::test_register_and_login - assert 422 == 401\n1 failed, 3 passed, 1 warning in 0.85s",
+  "verified": false,
+  "wall_s": 560.5
+ },
+ {
+  "model": "nvidia/nemotron-3-super-120b-a12b",
+  "label": "Nemotron 3 Super",
+  "maker": "NVIDIA",
+  "app": "saas-dashboard",
+  "tier": "hard",
+  "input_tokens": 603,
+  "output_tokens": 11042,
+  "cost_usd": 0.010119,
+  "gen_s": 56.4,
+  "finish_reason": "stop",
+  "files": 6,
+  "endpoints": 8,
+  "loc": 814,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": false
+   },
+   {
+    "name": "pytest",
+    "passed": false
+   },
+   {
+    "name": "contract test",
+    "passed": true
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": true
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": false
+   },
+   {
+    "name": "build (vite)",
+    "passed": true
+   }
+  ],
+  "failed": [
+   "lint (ruff)",
+   "pytest",
+   "typecheck (tsc)"
+  ],
+  "first_failure_log": "F821 Undefined name `datetime`\n  --> backend\\test_app.py:73:17\n   |\n71 |     pid = resp.json()[\"id\"]\n72 |     # Add some events\n73 |     base_time = datetime.datetime.utcnow().replace(microsecond=0)\n   |                 ^^^^^^^^\n74 |     for i in range(5):\n75 |         offset = -i  # recent days\n   |\n\nF821 Undefined name `datetime`\n  --> backend\\test_app.py:76:27\n   |\n74 |     for i in range(5):\n75 |         offset = -i  # recent days\n76 |         ts = (base_time + datetime.timedelta(days=offset)).isoformat() + \"Z\"\n   |                           ^^^^^^^^\n77 |         client.post(\n78 |             f\"/api/projects/{pid}/events\",\n   |\n\nFound 2 errors.",
+  "verified": false,
+  "wall_s": 64.5
+ },
+ {
+  "model": "deepseek-ai/DeepSeek-V4-Pro",
+  "label": "DeepSeek V4 Pro",
+  "maker": "DeepSeek",
+  "app": "saas-dashboard",
+  "tier": "hard",
+  "input_tokens": 606,
+  "output_tokens": 8111,
+  "cost_usd": 0.029449,
+  "gen_s": 35.8,
+  "finish_reason": "stop",
+  "files": 5,
+  "endpoints": 7,
+  "loc": 866,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": false
+   },
+   {
+    "name": "contract test",
+    "passed": true
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": true
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": true
+   },
+   {
+    "name": "build (vite)",
+    "passed": true
+   }
+  ],
+  "failed": [
+   "pytest"
+  ],
+  "first_failure_log": "First failure (of 2):\nbackend\\test_app.py:124: in test_dashboard\n    assert \"2025-01-20\" in dates\nE   AssertionError: assert '2025-01-20' in []\n\n=========================== short test summary info ===========================\nFAILED backend\\test_app.py::test_dashboard - AssertionError: assert '2025-01-...\nFAILED backend\\test_app.py::test_unauthorized - assert 401 == 403\n2 failed, 11 passed in 1.30s",
+  "verified": false,
+  "wall_s": 44.8
+ },
+ {
+  "model": "Qwen/Qwen3.5-397B-A17B",
+  "label": "Qwen 3.5 397B",
+  "maker": "Alibaba",
+  "app": "saas-dashboard",
+  "tier": "hard",
+  "input_tokens": 608,
+  "output_tokens": 7981,
+  "cost_usd": 0.029096,
+  "gen_s": 50.4,
+  "finish_reason": "stop",
+  "files": 5,
+  "endpoints": 7,
+  "loc": 672,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": true
+   },
+   {
+    "name": "contract test",
+    "passed": true
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": true
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": false
+   },
+   {
+    "name": "build (vite)",
+    "passed": true
+   }
+  ],
+  "failed": [
+   "typecheck (tsc)"
+  ],
+  "first_failure_log": "src/App.tsx(26,14): error TS7053: Element implicitly has an 'any' type because expression of type '\"Authorization\"' can't be used to index type 'HeadersInit'.\n  Property 'Authorization' does not exist on type 'HeadersInit'.\n",
+  "verified": false,
+  "wall_s": 59.6
+ },
+ {
+  "model": "google/gemma-3-27b-it",
+  "label": "Gemma 3 27B",
+  "maker": "Google",
+  "app": "saas-dashboard",
+  "tier": "hard",
+  "input_tokens": 631,
+  "output_tokens": 7059,
+  "cost_usd": 0.002181,
+  "gen_s": 411.5,
+  "finish_reason": "stop",
+  "files": 10,
+  "endpoints": 12,
+  "loc": 540,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": false
+   },
+   {
+    "name": "contract test",
+    "passed": false
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": false
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": false
+   },
+   {
+    "name": "build (vite)",
+    "passed": false
+   }
+  ],
+  "failed": [
+   "pytest",
+   "contract test",
+   "no placeholders",
+   "typecheck (tsc)",
+   "build (vite)"
+  ],
+  "first_failure_log": "st_get_projects_authenticated - KeyError: 'token'\nFAILED backend\\test_app.py::test_create_project_authenticated - KeyError: 'to...\nFAILED backend\\test_app.py::test_get_project_authenticated - KeyError: 'token'\nFAILED backend\\test_app.py::test_delete_project_authenticated - KeyError: 'to...\nFAILED backend\\test_app.py::test_get_events_authenticated - KeyError: 'token'\nFAILED backend\\test_app.py::test_create_event_authenticated - KeyError: 'token'\nFAILED backend\\test_app.py::test_delete_event_authenticated - KeyError: 'token'\nFAILED backend\\test_app.py::test_get_daily_totals_authenticated - KeyError: '...\nFAILED backend\\test_app.py::test_get_top_events_authenticated - KeyError: 'to...\nFAILED backend\\test_app.py::test_get_all_events_authenticated - KeyError: 'to...\n12 failed, 1 passed in 0.62s",
+  "verified": false,
+  "wall_s": 419.1
+ },
+ {
+  "model": "openai/gpt-oss-120b",
+  "label": "gpt-oss-120b",
+  "maker": "OpenAI",
+  "app": "recipes",
+  "tier": "easy",
+  "input_tokens": 615,
+  "output_tokens": 5818,
+  "cost_usd": 0.003583,
+  "gen_s": 15.4,
+  "finish_reason": "stop",
+  "files": 6,
+  "endpoints": 7,
+  "loc": 624,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": false
+   },
+   {
+    "name": "contract test",
+    "passed": true
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": false
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": true
+   },
+   {
+    "name": "build (vite)",
+    "passed": true
+   }
+  ],
+  "failed": [
+   "pytest",
+   "no placeholders"
+  ],
+  "first_failure_log": "First failure (of 1):\nbackend\\test_app.py:20: in client\n    cur = conn.cursor()\n          ^^^^^^^^^^^^^\nE   sqlite3.ProgrammingError: Cannot operate on a closed database.\n\n=========================== short test summary info ===========================\nERROR backend\\test_app.py::test_recipe_crud_and_search - sqlite3.ProgrammingE...\n1 passed, 1 error in 0.51s",
+  "verified": false,
+  "wall_s": 23.4
+ },
+ {
+  "model": "moonshotai/Kimi-K2.7-Code",
+  "label": "Kimi K2.7 Code",
+  "maker": "Moonshot",
+  "app": "saas-dashboard",
+  "tier": "hard",
+  "input_tokens": 576,
+  "output_tokens": 25580,
+  "cost_usd": 0.102867,
+  "gen_s": 93.1,
+  "finish_reason": "stop",
+  "files": 9,
+  "endpoints": 7,
+  "loc": 1312,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": true
+   },
+   {
+    "name": "contract test",
+    "passed": true
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": true
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": true
+   },
+   {
+    "name": "build (vite)",
+    "passed": true
+   }
+  ],
+  "failed": [],
+  "first_failure_log": "",
+  "verified": true,
+  "wall_s": 102.5
+ },
+ {
+  "model": "deepseek-ai/DeepSeek-V4-Pro",
+  "label": "DeepSeek V4 Pro",
+  "maker": "DeepSeek",
+  "app": "recipes",
+  "tier": "easy",
+  "input_tokens": 583,
+  "output_tokens": 6474,
+  "cost_usd": 0.023679,
+  "gen_s": 29.0,
+  "finish_reason": "stop",
+  "files": 5,
+  "endpoints": 7,
+  "loc": 648,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": false
+   },
+   {
+    "name": "contract test",
+    "passed": true
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": true
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": true
+   },
+   {
+    "name": "build (vite)",
+    "passed": true
+   }
+  ],
+  "failed": [
+   "pytest"
+  ],
+  "first_failure_log": "First failure (of 1):\nbackend\\test_app.py:162: in test_unauthorized\n    assert resp.status_code == 403\nE   assert 401 == 403\nE    +  where 401 = <Response [401 Unauthorized]>.status_code\n\n=========================== short test summary info ===========================\nFAILED backend\\test_app.py::test_unauthorized - assert 401 == 403\n1 failed, 14 passed in 1.26s",
+  "verified": false,
+  "wall_s": 38.2
+ },
+ {
+  "model": "Qwen/Qwen3.5-397B-A17B",
+  "label": "Qwen 3.5 397B",
+  "maker": "Alibaba",
+  "app": "recipes",
+  "tier": "easy",
+  "input_tokens": 583,
+  "output_tokens": 7134,
+  "cost_usd": 0.026032,
+  "gen_s": 45.7,
+  "finish_reason": "stop",
+  "files": 5,
+  "endpoints": 7,
+  "loc": 596,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": false
+   },
+   {
+    "name": "contract test",
+    "passed": true
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": true
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": true
+   },
+   {
+    "name": "build (vite)",
+    "passed": true
+   }
+  ],
+  "failed": [
+   "pytest"
+  ],
+  "first_failure_log": "First failure (of 1):\nbackend\\test_app.py:82: in test_unauthorized\n    assert res.status_code == 403\nE   assert 401 == 403\nE    +  where 401 = <Response [401 Unauthorized]>.status_code\n\n=========================== short test summary info ===========================\nFAILED backend\\test_app.py::test_unauthorized - assert 401 == 403\n1 failed, 2 passed in 0.80s",
+  "verified": false,
+  "wall_s": 54.3
+ },
+ {
+  "model": "moonshotai/Kimi-K2.7-Code",
+  "label": "Kimi K2.7 Code",
+  "maker": "Moonshot",
+  "app": "contacts",
+  "tier": "medium",
+  "input_tokens": 557,
+  "output_tokens": 28974,
+  "cost_usd": 0.116425,
+  "gen_s": 1262.7,
+  "finish_reason": "stop",
+  "files": 12,
+  "endpoints": 8,
+  "loc": 1248,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": true
+   },
+   {
+    "name": "contract test",
+    "passed": true
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": true
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": true
+   },
+   {
+    "name": "build (vite)",
+    "passed": true
+   }
+  ],
+  "failed": [],
+  "first_failure_log": "",
+  "verified": true,
+  "wall_s": 1271.3
+ },
+ {
+  "model": "google/gemma-3-27b-it",
+  "label": "Gemma 3 27B",
+  "maker": "Google",
+  "app": "recipes",
+  "tier": "easy",
+  "input_tokens": 607,
+  "output_tokens": 5186,
+  "cost_usd": 0.001617,
+  "gen_s": 205.0,
+  "finish_reason": "stop",
+  "files": 5,
+  "endpoints": 8,
+  "loc": 402,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": false
+   },
+   {
+    "name": "contract test",
+    "passed": false
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": true
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": false
+   },
+   {
+    "name": "build (vite)",
+    "passed": false
+   }
+  ],
+  "failed": [
+   "pytest",
+   "contract test",
+   "typecheck (tsc)",
+   "build (vite)"
+  ],
+  "first_failure_log": " ===========================\nFAILED backend\\test_app.py::test_register_user - assert 422 == 201\nFAILED backend\\test_app.py::test_login_user - assert 422 == 200\nFAILED backend\\test_app.py::test_get_recipes_unauthenticated - assert 422 == 401\nFAILED backend\\test_app.py::test_create_recipe_unauthenticated - assert 422 =...\nFAILED backend\\test_app.py::test_get_recipe_unauthenticated - assert 422 == 401\nFAILED backend\\test_app.py::test_update_recipe_unauthenticated - assert 422 =...\nFAILED backend\\test_app.py::test_delete_recipe_unauthenticated - assert 422 =...\nFAILED backend\\test_app.py::test_search_recipes_unauthenticated - assert 422 ...\nFAILED backend\\test_app.py::test_recipe_lifecycle - assert 422 == 200\nFAILED backend\\test_app.py::test_search_recipe - assert 422 == 200\n10 failed in 1.00s",
+  "verified": false,
+  "wall_s": 213.6
+ },
+ {
+  "model": "openai/gpt-oss-120b",
+  "label": "gpt-oss-120b",
+  "maker": "OpenAI",
+  "app": "event-booking",
+  "tier": "medium",
+  "input_tokens": 623,
+  "output_tokens": 6203,
+  "cost_usd": 0.003815,
+  "gen_s": 15.7,
+  "finish_reason": "stop",
+  "files": 5,
+  "endpoints": 8,
+  "loc": 554,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": true
+   },
+   {
+    "name": "contract test",
+    "passed": false
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": false
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": false
+   },
+   {
+    "name": "build (vite)",
+    "passed": true
+   }
+  ],
+  "failed": [
+   "contract test",
+   "no placeholders",
+   "typecheck (tsc)"
+  ],
+  "first_failure_log": "FAIL POST /register: route missing (404)\nFAIL POST /login: route missing (404)\nFAIL POST /events: protected endpoint answered 404 WITHOUT a token (expected 401/403)\nFAIL POST /events: route missing (404)\nFAIL POST /events/{event_id}/book: protected endpoint answered 404 WITHOUT a token (expected 401/403)\nFAIL POST /events/{event_id}/book: route missing (404)\nFAIL GET /events: route missing (404)\nFAIL GET /events/{event_id}: route missing (404)\nFAIL GET /me/bookings: protected endpoint answered 404 WITHOUT a token (expected 401/403)\nFAIL GET /me/bookings: route missing (404)\nFAIL DELETE /events/{event_id}/book/{booking_id}: protected endpoint answered 404 WITHOUT a token (expected 401/403)\nFAIL DELETE /events/{event_id}/book/{booking_id}: route missing (404)",
+  "verified": false,
+  "wall_s": 23.8
+ },
+ {
+  "model": "nvidia/nemotron-3-super-120b-a12b",
+  "label": "Nemotron 3 Super",
+  "maker": "NVIDIA",
+  "app": "event-booking",
+  "tier": "medium",
+  "input_tokens": 587,
+  "output_tokens": 12235,
+  "cost_usd": 0.011188,
+  "gen_s": 42.3,
+  "finish_reason": "stop",
+  "files": 6,
+  "endpoints": 8,
+  "loc": 449,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": false
+   },
+   {
+    "name": "contract test",
+    "passed": false
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": true
+   },
+   {
+    "name": "calls the backend",
+    "passed": false
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": false
+   },
+   {
+    "name": "build (vite)",
+    "passed": false
+   }
+  ],
+  "failed": [
+   "pytest",
+   "contract test",
+   "calls the backend",
+   "typecheck (tsc)",
+   "build (vite)"
+  ],
+  "first_failure_log": "First failure (of 1):\nbackend\\test_app.py:103: in test_capacity_limit\n    token = reg.json()[\"token\"]\n            ^^^^^^^^^^^^^^^^^^^\nE   KeyError: 'token'\n\n=========================== short test summary info ===========================\nFAILED backend\\test_app.py::test_capacity_limit - KeyError: 'token'\n1 failed, 3 passed, 1 warning in 0.83s",
+  "verified": false,
+  "wall_s": 50.3
+ },
+ {
+  "model": "deepseek-ai/DeepSeek-V4-Pro",
+  "label": "DeepSeek V4 Pro",
+  "maker": "DeepSeek",
+  "app": "event-booking",
+  "tier": "medium",
+  "input_tokens": 591,
+  "output_tokens": 7647,
+  "cost_usd": 0.027799,
+  "gen_s": 34.1,
+  "finish_reason": "stop",
+  "files": 5,
+  "endpoints": 7,
+  "loc": 695,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": false
+   },
+   {
+    "name": "contract test",
+    "passed": true
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": true
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": true
+   },
+   {
+    "name": "build (vite)",
+    "passed": true
+   }
+  ],
+  "failed": [
+   "pytest"
+  ],
+  "first_failure_log": "First failure (of 3):\nbackend\\test_app.py:66: in test_list_events\n    assert len(events) == 1\nE   AssertionError: assert 2 == 1\nE    +  where 2 = len([{'id': 1, 'title': 'Concert', 'date': '2025-06-01', 'venue': 'Hall', ...}, {'id': 2, 'title': 'E1', 'date': '2025-07-01', 'venue': 'V1', ...}])\n\n=========================== short test summary info ===========================\nFAILED backend\\test_app.py::test_list_events - AssertionError: assert 2 == 1\nFAILED backend\\test_app.py::test_list_bookings - AssertionError: assert 2 == 1\nFAILED backend\\test_app.py::test_unauthorized_access - assert 401 == 403\n3 failed, 10 passed in 0.98s",
+  "verified": false,
+  "wall_s": 42.6
+ },
+ {
+  "model": "google/gemma-3-27b-it",
+  "label": "Gemma 3 27B",
+  "maker": "Google",
+  "app": "event-booking",
+  "tier": "medium",
+  "input_tokens": 615,
+  "output_tokens": 6308,
+  "cost_usd": 0.001954,
+  "gen_s": 141.3,
+  "finish_reason": "stop",
+  "files": 11,
+  "endpoints": 8,
+  "loc": 588,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": false
+   },
+   {
+    "name": "contract test",
+    "passed": false
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": false
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": false
+   },
+   {
+    "name": "build (vite)",
+    "passed": false
+   }
+  ],
+  "failed": [
+   "pytest",
+   "contract test",
+   "no placeholders",
+   "typecheck (tsc)",
+   "build (vite)"
+  ],
+  "first_failure_log": "First failure (of 1):\n_ ERROR collecting data/bench_oneshot/projects/gemma-3-27b/event-booking/backend/test_app.py _\nbackend\\test_app.py:3: in <module>\n    from app import app\nbackend\\app.py:100: in <module>\n    @app.post(\"/api/events\", response_model=Event, security=[{\"bearer\": []}])\n     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE   TypeError: FastAPI.post() got an unexpected keyword argument 'security'\n\n=========================== short test summary info ===========================\nERROR backend\\test_app.py - TypeError: FastAPI.post() got an unexpected keywo...\n!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!\n1 error in 0.57s",
+  "verified": false,
+  "wall_s": 148.5
+ },
+ {
+  "model": "Qwen/Qwen3.5-397B-A17B",
+  "label": "Qwen 3.5 397B",
+  "maker": "Alibaba",
+  "app": "event-booking",
+  "tier": "medium",
+  "input_tokens": 591,
+  "output_tokens": 8596,
+  "cost_usd": 0.0313,
+  "gen_s": 54.2,
+  "finish_reason": "stop",
+  "files": 5,
+  "endpoints": 7,
+  "loc": 773,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": false
+   },
+   {
+    "name": "contract test",
+    "passed": false
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": false
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": true
+   },
+   {
+    "name": "build (vite)",
+    "passed": true
+   }
+  ],
+  "failed": [
+   "pytest",
+   "contract test",
+   "no placeholders"
+  ],
+  "first_failure_log": "First failure (of 2):\nbackend\\test_app.py:75: in test_events_flow\n    assert res.status_code == 201\nE   assert 200 == 201\nE    +  where 200 = <Response [200 OK]>.status_code\n\n=========================== short test summary info ===========================\nFAILED backend\\test_app.py::test_events_flow - assert 200 == 201\nFAILED backend\\test_app.py::test_capacity_limit - assert 200 == 201\n2 failed, 1 passed in 0.58s",
+  "verified": false,
+  "wall_s": 62.7
+ },
+ {
+  "model": "openai/gpt-oss-120b",
+  "label": "gpt-oss-120b",
+  "maker": "OpenAI",
+  "app": "finance",
+  "tier": "hard",
+  "input_tokens": 621,
+  "output_tokens": 7154,
+  "cost_usd": 0.004386,
+  "gen_s": 17.9,
+  "finish_reason": "stop",
+  "files": 5,
+  "endpoints": 7,
+  "loc": 734,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": false
+   },
+   {
+    "name": "contract test",
+    "passed": true
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": false
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": true
+   },
+   {
+    "name": "build (vite)",
+    "passed": true
+   }
+  ],
+  "failed": [
+   "pytest",
+   "no placeholders"
+  ],
+  "first_failure_log": "First failure (of 1):\nbackend\\test_app.py:88: in test_expense_crud_and_reports\n    assert \"2024-04\" in months\nE   AssertionError: assert '2024-04' in {'2026-05', '2026-06', '2026-07', '2026-08', '2026-09', '2026-10'}\n\n=========================== short test summary info ===========================\nFAILED backend\\test_app.py::test_expense_crud_and_reports - AssertionError: a...\n1 failed, 1 passed, 1 warning in 0.92s",
+  "verified": false,
+  "wall_s": 27.0
+ },
+ {
+  "model": "google/gemma-3-27b-it",
+  "label": "Gemma 3 27B",
+  "maker": "Google",
+  "app": "finance",
+  "tier": "hard",
+  "input_tokens": 614,
+  "output_tokens": 4804,
+  "cost_usd": 0.001503,
+  "gen_s": 82.6,
+  "finish_reason": "stop",
+  "files": 9,
+  "endpoints": 7,
+  "loc": 450,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": false
+   },
+   {
+    "name": "contract test",
+    "passed": true
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": true
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": false
+   },
+   {
+    "name": "build (vite)",
+    "passed": false
+   }
+  ],
+  "failed": [
+   "pytest",
+   "typecheck (tsc)",
+   "build (vite)"
+  ],
+  "first_failure_log": "First failure (of 5):\nbackend\\test_app.py:23: in test_expenses_get\n    assert response.status_code == 200\nE   assert 401 == 200\nE    +  where 401 = <Response [401 Unauthorized]>.status_code\n\n=========================== short test summary info ===========================\nFAILED backend\\test_app.py::test_expenses_get - assert 401 == 200\nFAILED backend\\test_app.py::test_expenses_post - assert 401 == 201\nFAILED backend\\test_app.py::test_expenses_delete - KeyError: 'id'\nFAILED backend\\test_app.py::test_reports_monthly_category_totals - assert 401...\nFAILED backend\\test_app.py::test_reports_six_month_trend - assert 401 == 200\n5 failed, 2 passed, 1 warning in 0.53s",
+  "verified": false,
+  "wall_s": 89.8
+ },
+ {
+  "model": "nvidia/nemotron-3-super-120b-a12b",
+  "label": "Nemotron 3 Super",
+  "maker": "NVIDIA",
+  "app": "finance",
+  "tier": "hard",
+  "input_tokens": 583,
+  "output_tokens": 19963,
+  "cost_usd": 0.018142,
+  "gen_s": 53.9,
+  "finish_reason": "stop",
+  "files": 25,
+  "endpoints": 7,
+  "loc": 950,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": true
+   },
+   {
+    "name": "contract test",
+    "passed": false
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": false
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": false
+   },
+   {
+    "name": "build (vite)",
+    "passed": false
+   }
+  ],
+  "failed": [
+   "contract test",
+   "no placeholders",
+   "typecheck (tsc)",
+   "build (vite)"
+  ],
+  "first_failure_log": "ok   POST /api/expenses -> 201\nok   GET /api/expenses -> 200\nok   GET /api/reports/monthly -> 200\nok   GET /api/reports/trend -> 200\nok   DELETE /api/expenses/{id} -> 204\nFAIL POST /api/register: protected endpoint answered 201 WITHOUT a token (expected 401/403)\nFAIL POST /api/register: expected status 201, got 400: {\"detail\":\"Username already exists\"}\nFAIL POST /api/login: protected endpoint answered 200 WITHOUT a token (expected 401/403)",
+  "verified": false,
+  "wall_s": 62.2
+ },
+ {
+  "model": "deepseek-ai/DeepSeek-V4-Pro",
+  "label": "DeepSeek V4 Pro",
+  "maker": "DeepSeek",
+  "app": "finance",
+  "tier": "hard",
+  "input_tokens": 589,
+  "output_tokens": 7646,
+  "cost_usd": 0.027792,
+  "gen_s": 35.6,
+  "finish_reason": "stop",
+  "files": 5,
+  "endpoints": 7,
+  "loc": 854,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": false
+   },
+   {
+    "name": "contract test",
+    "passed": true
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": true
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": true
+   },
+   {
+    "name": "build (vite)",
+    "passed": true
+   }
+  ],
+  "failed": [
+   "pytest"
+  ],
+  "first_failure_log": "AILED backend\\test_app.py::test_monthly_totals - assert 0 == 2\nFAILED backend\\test_app.py::test_trend - StopIteration\nFAILED backend\\test_app.py::test_unauthorized - assert 401 == 403\nERROR backend\\test_app.py::test_register - PermissionError: [WinError 32] The...\nERROR backend\\test_app.py::test_register_duplicate - PermissionError: [WinErr...\nERROR backend\\test_app.py::test_login_success - PermissionError: [WinError 32...\nERROR backend\\test_app.py::test_login_failure - PermissionError: [WinError 32...\nERROR backend\\test_app.py::test_create_expense - PermissionError: [WinError 3...\nERROR backend\\test_app.py::test_delete_expense - PermissionError: [WinError 3...\nERROR backend\\test_app.py::test_delete_nonexistent - PermissionError: [WinErr...\n4 failed, 7 passed, 2 warnings, 7 errors in 0.85s",
+  "verified": false,
+  "wall_s": 44.2
+ },
+ {
+  "model": "Qwen/Qwen3.5-397B-A17B",
+  "label": "Qwen 3.5 397B",
+  "maker": "Alibaba",
+  "app": "finance",
+  "tier": "hard",
+  "input_tokens": 589,
+  "output_tokens": 7221,
+  "cost_usd": 0.026349,
+  "gen_s": 46.1,
+  "finish_reason": "stop",
+  "files": 6,
+  "endpoints": 5,
+  "loc": 730,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": true
+   },
+   {
+    "name": "contract test",
+    "passed": true
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": true
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": true
+   },
+   {
+    "name": "build (vite)",
+    "passed": true
+   }
+  ],
+  "failed": [],
+  "first_failure_log": "",
+  "verified": true,
+  "wall_s": 54.3
+ },
+ {
+  "model": "moonshotai/Kimi-K2.7-Code",
+  "label": "Kimi K2.7 Code",
+  "maker": "Moonshot",
+  "app": "kanban",
+  "tier": "medium",
+  "input_tokens": 564,
+  "output_tokens": 25972,
+  "cost_usd": 0.104424,
+  "gen_s": 1155.9,
+  "finish_reason": "stop",
+  "files": 9,
+  "endpoints": 8,
+  "loc": 829,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": true
+   },
+   {
+    "name": "contract test",
+    "passed": true
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": true
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": true
+   },
+   {
+    "name": "build (vite)",
+    "passed": true
+   }
+  ],
+  "failed": [],
+  "first_failure_log": "",
+  "verified": true,
+  "wall_s": 1164.1
+ },
+ {
+  "model": "openai/gpt-oss-120b",
+  "label": "gpt-oss-120b",
+  "maker": "OpenAI",
+  "app": "habits",
+  "tier": "easy",
+  "input_tokens": 608,
+  "output_tokens": 6147,
+  "cost_usd": 0.003779,
+  "gen_s": 13.8,
+  "finish_reason": "stop",
+  "files": 5,
+  "endpoints": 9,
+  "loc": 567,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": true
+   },
+   {
+    "name": "contract test",
+    "passed": false
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": false
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": true
+   },
+   {
+    "name": "build (vite)",
+    "passed": true
+   }
+  ],
+  "failed": [
+   "contract test",
+   "no placeholders"
+  ],
+  "first_failure_log": "ok   POST /api/register -> 201\nok   POST /api/login -> 200\nFAIL POST /api/habits: protected endpoint answered 422 WITHOUT a token (expected 401/403)\nFAIL POST /api/habits/{habit_id}/check: protected endpoint answered 422 WITHOUT a token (expected 401/403)\nFAIL GET /api/habits: protected endpoint answered 422 WITHOUT a token (expected 401/403)\nFAIL GET /api/habits/{habit_id}: protected endpoint answered 422 WITHOUT a token (expected 401/403)\nFAIL GET /api/habits/{habit_id}/streak: protected endpoint answered 422 WITHOUT a token (expected 401/403)\nFAIL PUT /api/habits/{habit_id}: protected endpoint answered 422 WITHOUT a token (expected 401/403)\nFAIL DELETE /api/habits/{habit_id}: protected endpoint answered 422 WITHOUT a token (expected 401/403)",
+  "verified": false,
+  "wall_s": 22.1
+ },
+ {
+  "model": "google/gemma-3-27b-it",
+  "label": "Gemma 3 27B",
+  "maker": "Google",
+  "app": "habits",
+  "tier": "easy",
+  "input_tokens": 600,
+  "output_tokens": 4175,
+  "cost_usd": 0.001313,
+  "gen_s": 99.1,
+  "finish_reason": "stop",
+  "files": 5,
+  "endpoints": 8,
+  "loc": 276,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": false
+   },
+   {
+    "name": "pytest",
+    "passed": false
+   },
+   {
+    "name": "contract test",
+    "passed": false
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": true
+   },
+   {
+    "name": "calls the backend",
+    "passed": false
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": true
+   },
+   {
+    "name": "build (vite)",
+    "passed": false
+   }
+  ],
+  "failed": [
+   "lint (ruff)",
+   "pytest",
+   "contract test",
+   "calls the backend",
+   "build (vite)"
+  ],
+  "first_failure_log": "F811 Redefinition of unused `date` from line 3\n   --> backend\\app.py:142:34\n    |\n141 | @app.post(\"/api/habits/{habit_id}/checkin\", response_model=Habit, dependencies=[Depends(get_current_user)])\n142 | def checkin_habit(habit_id: int, date: str, current_user: User):\n    |                                  ^^^^ `date` redefined here\n143 |     try:\n144 |         date_obj = date.fromisoformat(date)\n    |\n   ::: backend\\app.py:3:22\n    |\n  1 | import os\n  2 | import sqlite3\n  3 | from datetime import date\n    |                      ---- previous definition of `date` here\n  4 | from fastapi import FastAPI, HTTPException, Depends\n  5 | from fastapi.security import HTTPBearer\n    |\nhelp: Remove definition: `date`\n\nFound 1 error.",
+  "verified": false,
+  "wall_s": 106.7
+ },
+ {
+  "model": "nvidia/nemotron-3-super-120b-a12b",
+  "label": "Nemotron 3 Super",
+  "maker": "NVIDIA",
+  "app": "habits",
+  "tier": "easy",
+  "input_tokens": 570,
+  "output_tokens": 17260,
+  "cost_usd": 0.015705,
+  "gen_s": 90.2,
+  "finish_reason": "stop",
+  "files": 11,
+  "endpoints": 8,
+  "loc": 628,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": false
+   },
+   {
+    "name": "contract test",
+    "passed": false
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": true
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": false
+   },
+   {
+    "name": "build (vite)",
+    "passed": true
+   }
+  ],
+  "failed": [
+   "pytest",
+   "contract test",
+   "typecheck (tsc)"
+  ],
+  "first_failure_log": "First failure (of 1):\nbackend\\test_app.py:43: in test_register_and_login\n    assert data2[\"token\"] == token  # same token because we generate new each login? Actually login creates new token; but we accept either.\n    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE   AssertionError: assert '3597c103f9b2...8b4c48d92b1cd' == '35e430fe7728...75065830dbd9f'\nE     \nE     - 35e430fe7728423aa9175065830dbd9f\nE     + 3597c103f9b24e458118b4c48d92b1cd\n\n=========================== short test summary info ===========================\nFAILED backend\\test_app.py::test_register_and_login - AssertionError: assert ...\n1 failed, 4 passed in 0.72s",
+  "verified": false,
+  "wall_s": 98.7
+ },
+ {
+  "model": "deepseek-ai/DeepSeek-V4-Pro",
+  "label": "DeepSeek V4 Pro",
+  "maker": "DeepSeek",
+  "app": "habits",
+  "tier": "easy",
+  "input_tokens": 576,
+  "output_tokens": 6318,
+  "cost_usd": 0.023121,
+  "gen_s": 31.2,
+  "finish_reason": "stop",
+  "files": 5,
+  "endpoints": 6,
+  "loc": 665,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": false
+   },
+   {
+    "name": "contract test",
+    "passed": true
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": true
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": true
+   },
+   {
+    "name": "build (vite)",
+    "passed": true
+   }
+  ],
+  "failed": [
+   "pytest"
+  ],
+  "first_failure_log": "First failure (of 1):\nbackend\\test_app.py:151: in test_unauthorized_access\n    assert resp.status_code == 403\nE   assert 401 == 403\nE    +  where 401 = <Response [401 Unauthorized]>.status_code\n\n=========================== short test summary info ===========================\nFAILED backend\\test_app.py::test_unauthorized_access - assert 401 == 403\n1 failed, 12 passed in 1.22s",
+  "verified": false,
+  "wall_s": 40.4
+ },
+ {
+  "model": "Qwen/Qwen3.5-397B-A17B",
+  "label": "Qwen 3.5 397B",
+  "maker": "Alibaba",
+  "app": "habits",
+  "tier": "easy",
+  "input_tokens": 576,
+  "output_tokens": 8302,
+  "cost_usd": 0.030233,
+  "gen_s": 52.5,
+  "finish_reason": "stop",
+  "files": 7,
+  "endpoints": 6,
+  "loc": 702,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": false
+   },
+   {
+    "name": "contract test",
+    "passed": true
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": true
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": true
+   },
+   {
+    "name": "build (vite)",
+    "passed": true
+   }
+  ],
+  "failed": [
+   "pytest"
+  ],
+  "first_failure_log": "First failure (of 1):\nbackend\\test_app.py:40: in test_register_and_login\n    assert response.json()[\"token\"] == token\nE   AssertionError: assert 'f84ea0501e2f...18d0df2aa7815' == '585339a78f0c...a62755addb80a'\nE     \nE     - 585339a78f0c50d5d96760af4af5f6c2434edb4e1b5d16383c4a62755addb80a\nE     + f84ea0501e2fd53d5e9a10ac4ff4562ab56c73185e1707ec9a718d0df2aa7815\n\n=========================== short test summary info ===========================\nFAILED backend\\test_app.py::test_register_and_login - AssertionError: assert ...\n1 failed, 2 passed in 0.66s",
+  "verified": false,
+  "wall_s": 60.9
+ },
+ {
+  "model": "moonshotai/Kimi-K2.7-Code",
+  "label": "Kimi K2.7 Code",
+  "maker": "Moonshot",
+  "app": "bookmarks",
+  "tier": "easy",
+  "input_tokens": 545,
+  "output_tokens": 37981,
+  "cost_usd": 0.152442,
+  "gen_s": 1769.5,
+  "finish_reason": "stop",
+  "files": 9,
+  "endpoints": 7,
+  "loc": 1123,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": true
+   },
+   {
+    "name": "contract test",
+    "passed": true
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": true
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": false
+   },
+   {
+    "name": "build (vite)",
+    "passed": true
+   }
+  ],
+  "failed": [
+   "typecheck (tsc)"
+  ],
+  "first_failure_log": "src/App.tsx(60,45): error TS2304: Cannot find name 'BookmarkListResponse'.\n",
+  "verified": false,
+  "wall_s": 1778.0
+ },
+ {
+  "model": "openai/gpt-oss-120b",
+  "label": "gpt-oss-120b",
+  "maker": "OpenAI",
+  "app": "smart-notes",
+  "tier": "medium",
+  "input_tokens": 628,
+  "output_tokens": 6344,
+  "cost_usd": 0.003901,
+  "gen_s": 15.7,
+  "finish_reason": "stop",
+  "files": 5,
+  "endpoints": 8,
+  "loc": 634,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": true
+   },
+   {
+    "name": "contract test",
+    "passed": true
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": false
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": true
+   },
+   {
+    "name": "build (vite)",
+    "passed": true
+   }
+  ],
+  "failed": [
+   "no placeholders"
+  ],
+  "first_failure_log": "src\\App.tsx: window.alert instead of in-app feedback",
+  "verified": false,
+  "wall_s": 23.6
+ },
+ {
+  "model": "nvidia/nemotron-3-super-120b-a12b",
+  "label": "Nemotron 3 Super",
+  "maker": "NVIDIA",
+  "app": "smart-notes",
+  "tier": "medium",
+  "input_tokens": 590,
+  "output_tokens": 18282,
+  "cost_usd": 0.016631,
+  "gen_s": 82.7,
+  "finish_reason": "stop",
+  "files": 11,
+  "endpoints": 0,
+  "loc": 683,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": false
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": true
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": false
+   },
+   {
+    "name": "build (vite)",
+    "passed": false
+   }
+  ],
+  "failed": [
+   "contract valid",
+   "typecheck (tsc)",
+   "build (vite)"
+  ],
+  "first_failure_log": "while scanning a simple key\n  in \"<unicode string>\", line 207, column 1:\n    <<<END>>\n    ^\ncould not find expected ':'\n  in \"<unicode string>\", line 208, column 1:\n    \n    ^",
+  "verified": false,
+  "wall_s": 86.9
+ },
+ {
+  "model": "deepseek-ai/DeepSeek-V4-Pro",
+  "label": "DeepSeek V4 Pro",
+  "maker": "DeepSeek",
+  "app": "smart-notes",
+  "tier": "medium",
+  "input_tokens": 596,
+  "output_tokens": 8427,
+  "cost_usd": 0.030537,
+  "gen_s": 36.9,
+  "finish_reason": "stop",
+  "files": 5,
+  "endpoints": 8,
+  "loc": 820,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": false
+   },
+   {
+    "name": "contract test",
+    "passed": true
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": true
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": true
+   },
+   {
+    "name": "build (vite)",
+    "passed": true
+   }
+  ],
+  "failed": [
+   "pytest"
+  ],
+  "first_failure_log": "First failure (of 2):\nbackend\\test_app.py:64: in test_create_note\n    assert len(data[\"tags\"]) > 0\nE   assert 0 > 0\nE    +  where 0 = len([])\n\n=========================== short test summary info ===========================\nFAILED backend\\test_app.py::test_create_note - assert 0 > 0\nFAILED backend\\test_app.py::test_unauthorized - assert 401 == 403\n2 failed, 16 passed in 2.24s",
+  "verified": false,
+  "wall_s": 48.4
+ },
+ {
+  "model": "Qwen/Qwen3.5-397B-A17B",
+  "label": "Qwen 3.5 397B",
+  "maker": "Alibaba",
+  "app": "smart-notes",
+  "tier": "medium",
+  "input_tokens": 596,
+  "output_tokens": 7887,
+  "cost_usd": 0.028751,
+  "gen_s": 49.8,
+  "finish_reason": "stop",
+  "files": 5,
+  "endpoints": 5,
+  "loc": 653,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": true
+   },
+   {
+    "name": "contract test",
+    "passed": true
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": false
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": false
+   },
+   {
+    "name": "build (vite)",
+    "passed": true
+   }
+  ],
+  "failed": [
+   "no placeholders",
+   "typecheck (tsc)"
+  ],
+  "first_failure_log": "src\\App.tsx: window.alert instead of in-app feedback",
+  "verified": false,
+  "wall_s": 58.5
+ },
+ {
+  "model": "google/gemma-3-27b-it",
+  "label": "Gemma 3 27B",
+  "maker": "Google",
+  "app": "smart-notes",
+  "tier": "medium",
+  "input_tokens": 620,
+  "output_tokens": 7538,
+  "cost_usd": 0.002323,
+  "gen_s": 299.9,
+  "finish_reason": "stop",
+  "files": 12,
+  "endpoints": 10,
+  "loc": 725,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": false
+   },
+   {
+    "name": "contract test",
+    "passed": false
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": true
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": false
+   },
+   {
+    "name": "build (vite)",
+    "passed": false
+   }
+  ],
+  "failed": [
+   "pytest",
+   "contract test",
+   "typecheck (tsc)",
+   "build (vite)"
+  ],
+  "first_failure_log": "est module 'D:\\nvidia hacakatooh\\agentforge\\data\\bench_oneshot\\projects\\gemma-3-27b\\smart-notes\\backend\\test_app.py'.\nHint: make sure your test modules/packages have valid Python names.\nTraceback:\nC:\\Users\\NAMAN MAHADULE\\AppData\\Local\\Programs\\Python\\Python314\\Lib\\importlib\\__init__.py:88: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nbackend\\test_app.py:3: in <module>\n    from backend.app import app\nbackend\\app.py:6: in <module>\n    import nltk\nE   ModuleNotFoundError: No module named 'nltk'\n\n=========================== short test summary info ===========================\nERROR backend\\test_app.py\n!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!\n1 error in 0.71s",
+  "verified": false,
+  "wall_s": 307.9
+ },
+ {
+  "model": "openai/gpt-oss-120b",
+  "label": "gpt-oss-120b",
+  "maker": "OpenAI",
+  "app": "arcade",
+  "tier": "hard",
+  "input_tokens": 610,
+  "output_tokens": 5213,
+  "cost_usd": 0.003219,
+  "gen_s": 13.0,
+  "finish_reason": "stop",
+  "files": 7,
+  "endpoints": 5,
+  "loc": 595,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": true
+   },
+   {
+    "name": "contract test",
+    "passed": true
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": false
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": true
+   },
+   {
+    "name": "build (vite)",
+    "passed": true
+   }
+  ],
+  "failed": [
+   "no placeholders"
+  ],
+  "first_failure_log": "src\\App.tsx: window.alert instead of in-app feedback",
+  "verified": false,
+  "wall_s": 21.0
+ },
+ {
+  "model": "google/gemma-3-27b-it",
+  "label": "Gemma 3 27B",
+  "maker": "Google",
+  "app": "arcade",
+  "tier": "hard",
+  "input_tokens": 604,
+  "output_tokens": 2932,
+  "cost_usd": 0.00094,
+  "gen_s": 114.5,
+  "finish_reason": "stop",
+  "files": 5,
+  "endpoints": 4,
+  "loc": 255,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": false
+   },
+   {
+    "name": "contract test",
+    "passed": false
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": true
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": true
+   },
+   {
+    "name": "build (vite)",
+    "passed": false
+   }
+  ],
+  "failed": [
+   "pytest",
+   "contract test",
+   "build (vite)"
+  ],
+  "first_failure_log": "First failure (of 1):\n_ ERROR collecting data/bench_oneshot/projects/gemma-3-27b/arcade/backend/test_app.py _\nbackend\\test_app.py:3: in <module>\n    from backend.app import app\nbackend\\app.py:91: in <module>\n    @app.post(\"/api/scores\", response_model=Score, security=[security])\n     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE   TypeError: FastAPI.post() got an unexpected keyword argument 'security'\n\n=========================== short test summary info ===========================\nERROR backend\\test_app.py - TypeError: FastAPI.post() got an unexpected keywo...\n!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!\n2 warnings, 1 error in 0.51s",
+  "verified": false,
+  "wall_s": 121.4
+ },
+ {
+  "model": "nvidia/nemotron-3-super-120b-a12b",
+  "label": "Nemotron 3 Super",
+  "maker": "NVIDIA",
+  "app": "arcade",
+  "tier": "hard",
+  "input_tokens": 576,
+  "output_tokens": 10846,
+  "cost_usd": 0.009934,
+  "gen_s": 45.4,
+  "finish_reason": "stop",
+  "files": 13,
+  "endpoints": 5,
+  "loc": 1065,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": false
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": false
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": false
+   },
+   {
+    "name": "build (vite)",
+    "passed": true
+   }
+  ],
+  "failed": [
+   "compiles",
+   "no placeholders",
+   "typecheck (tsc)"
+  ],
+  "first_failure_log": "*** Error compiling 'backend\\\\app.py'...\n  File \"backend\\app.py\", line 56\n    class UserRegister(BaseModel)\n                                 ^\nSyntaxError: expected ':'",
+  "verified": false,
+  "wall_s": 51.3
+ },
+ {
+  "model": "deepseek-ai/DeepSeek-V4-Pro",
+  "label": "DeepSeek V4 Pro",
+  "maker": "DeepSeek",
+  "app": "arcade",
+  "tier": "hard",
+  "input_tokens": 581,
+  "output_tokens": 9783,
+  "cost_usd": 0.035257,
+  "gen_s": 47.7,
+  "finish_reason": "stop",
+  "files": 10,
+  "endpoints": 5,
+  "loc": 1026,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": true
+   },
+   {
+    "name": "contract test",
+    "passed": true
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": true
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": false
+   },
+   {
+    "name": "build (vite)",
+    "passed": true
+   }
+  ],
+  "failed": [
+   "typecheck (tsc)"
+  ],
+  "first_failure_log": "src/games/Game2048.tsx(33,48): error TS2345: Argument of type 'null' is not assignable to parameter of type 'number'.\n",
+  "verified": false,
+  "wall_s": 56.1
+ },
+ {
+  "model": "moonshotai/Kimi-K2.7-Code",
+  "label": "Kimi K2.7 Code",
+  "maker": "Moonshot",
+  "app": "recipes",
+  "tier": "easy",
+  "input_tokens": 552,
+  "output_tokens": 40468,
+  "cost_usd": 0.162396,
+  "gen_s": 1511.9,
+  "finish_reason": "stop",
+  "files": 7,
+  "endpoints": 7,
+  "loc": 1011,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": true
+   },
+   {
+    "name": "contract test",
+    "passed": true
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": true
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": true
+   },
+   {
+    "name": "build (vite)",
+    "passed": true
+   }
+  ],
+  "failed": [],
+  "first_failure_log": "",
+  "verified": true,
+  "wall_s": 1521.1
+ },
+ {
+  "model": "moonshotai/Kimi-K2.7-Code",
+  "label": "Kimi K2.7 Code",
+  "maker": "Moonshot",
+  "app": "event-booking",
+  "tier": "medium",
+  "input_tokens": 560,
+  "output_tokens": 37831,
+  "cost_usd": 0.151856,
+  "gen_s": 1310.5,
+  "finish_reason": "stop",
+  "files": 7,
+  "endpoints": 7,
+  "loc": 1108,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": false
+   },
+   {
+    "name": "contract test",
+    "passed": true
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": true
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": true
+   },
+   {
+    "name": "build (vite)",
+    "passed": true
+   }
+  ],
+  "failed": [
+   "pytest"
+  ],
+  "first_failure_log": "First failure (of 1):\nbackend\\test_app.py:77: in test_login\n    assert response.status_code == 200\nE   assert 401 == 200\nE    +  where 401 = <Response [401 Unauthorized]>.status_code\n\n=========================== short test summary info ===========================\nFAILED backend\\test_app.py::test_login - assert 401 == 200\n1 failed, 11 passed in 0.68s",
+  "verified": false,
+  "wall_s": 1318.7
+ },
+ {
+  "model": "openai/gpt-oss-120b",
+  "label": "gpt-oss-120b",
+  "maker": "OpenAI",
+  "app": "reading-list",
+  "tier": "easy",
+  "input_tokens": 623,
+  "output_tokens": 6111,
+  "cost_usd": 0.00376,
+  "gen_s": 14.2,
+  "finish_reason": "stop",
+  "files": 5,
+  "endpoints": 7,
+  "loc": 603,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": true
+   },
+   {
+    "name": "contract test",
+    "passed": true
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": true
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": true
+   },
+   {
+    "name": "build (vite)",
+    "passed": true
+   }
+  ],
+  "failed": [],
+  "first_failure_log": "",
+  "verified": true,
+  "wall_s": 22.9
+ },
+ {
+  "model": "Qwen/Qwen3.5-397B-A17B",
+  "label": "Qwen 3.5 397B",
+  "maker": "Alibaba",
+  "app": "arcade",
+  "tier": "hard",
+  "input_tokens": 580,
+  "output_tokens": 9798,
+  "cost_usd": 0.035621,
+  "gen_s": 62.7,
+  "finish_reason": "stop",
+  "files": 9,
+  "endpoints": 4,
+  "loc": 678,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": true
+   },
+   {
+    "name": "contract test",
+    "passed": true
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": true
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": false
+   },
+   {
+    "name": "build (vite)",
+    "passed": false
+   }
+  ],
+  "failed": [
+   "typecheck (tsc)",
+   "build (vite)"
+  ],
+  "first_failure_log": "src/games/Game2048.tsx(135,1): error TS1005: ')' expected.\nsrc/games/Game2048.tsx(135,11): error TS1005: '}' expected.\nsrc/games/Game2048.tsx(135,12): error TS1381: Unexpected token. Did you mean `{'}'}` or `&rbrace;`?\n",
+  "verified": false,
+  "wall_s": 69.8
+ },
+ {
+  "model": "nvidia/nemotron-3-super-120b-a12b",
+  "label": "Nemotron 3 Super",
+  "maker": "NVIDIA",
+  "app": "reading-list",
+  "tier": "easy",
+  "input_tokens": 586,
+  "output_tokens": 8229,
+  "cost_usd": 0.007582,
+  "gen_s": 28.4,
+  "finish_reason": "stop",
+  "files": 5,
+  "endpoints": 7,
+  "loc": 732,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": false
+   },
+   {
+    "name": "contract test",
+    "passed": true
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": false
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": false
+   },
+   {
+    "name": "build (vite)",
+    "passed": false
+   }
+  ],
+  "failed": [
+   "pytest",
+   "no placeholders",
+   "typecheck (tsc)",
+   "build (vite)"
+  ],
+  "first_failure_log": "First failure (of 3):\nbackend\\test_app.py:47: in test_login_invalid\n    assert resp.status_code == 401\nE   assert 422 == 401\nE    +  where 422 = <Response [422 Unprocessable Content]>.status_code\n\n=========================== short test summary info ===========================\nFAILED backend\\test_app.py::test_login_invalid - assert 422 == 401\nFAILED backend\\test_app.py::test_book_crud - KeyError: 'token'\nFAILED backend\\test_app.py::test_validation - sqlite3.IntegrityError: CHECK c...\n3 failed, 3 passed in 0.83s",
+  "verified": false,
+  "wall_s": 36.0
+ },
+ {
+  "model": "google/gemma-3-27b-it",
+  "label": "Gemma 3 27B",
+  "maker": "Google",
+  "app": "reading-list",
+  "tier": "easy",
+  "input_tokens": 615,
+  "output_tokens": 4731,
+  "cost_usd": 0.001481,
+  "gen_s": 73.6,
+  "finish_reason": "stop",
+  "files": 5,
+  "endpoints": 8,
+  "loc": 437,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": false
+   },
+   {
+    "name": "contract test",
+    "passed": false
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": true
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": false
+   },
+   {
+    "name": "build (vite)",
+    "passed": false
+   }
+  ],
+  "failed": [
+   "pytest",
+   "contract test",
+   "typecheck (tsc)",
+   "build (vite)"
+  ],
+  "first_failure_log": "First failure (of 7):\nbackend\\test_app.py:9: in test_register_user\n    assert response.status_code == 201\nE   assert 422 == 201\nE    +  where 422 = <Response [422 Unprocessable Content]>.status_code\n\n=========================== short test summary info ===========================\nFAILED backend\\test_app.py::test_register_user - assert 422 == 201\nFAILED backend\\test_app.py::test_login_user - assert 422 == 200\nFAILED backend\\test_app.py::test_create_book - assert 422 == 201\nFAILED backend\\test_app.py::test_get_book - KeyError: 'id'\nFAILED backend\\test_app.py::test_update_book - KeyError: 'id'\nFAILED backend\\test_app.py::test_delete_book - KeyError: 'id'\nFAILED backend\\test_app.py::test_filter_books_by_status - assert 422 == 200\n7 failed, 1 passed in 0.67s",
+  "verified": false,
+  "wall_s": 80.9
+ },
+ {
+  "model": "deepseek-ai/DeepSeek-V4-Pro",
+  "label": "DeepSeek V4 Pro",
+  "maker": "DeepSeek",
+  "app": "reading-list",
+  "tier": "easy",
+  "input_tokens": 591,
+  "output_tokens": 5701,
+  "cost_usd": 0.020988,
+  "gen_s": 24.9,
+  "finish_reason": "stop",
+  "files": 5,
+  "endpoints": 5,
+  "loc": 624,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": false
+   },
+   {
+    "name": "contract test",
+    "passed": true
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": true
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": true
+   },
+   {
+    "name": "build (vite)",
+    "passed": true
+   }
+  ],
+  "failed": [
+   "pytest"
+  ],
+  "first_failure_log": "First failure (of 1):\nbackend\\test_app.py:127: in test_unauthorized\n    assert resp.status_code == 403\nE   assert 401 == 403\nE    +  where 401 = <Response [401 Unauthorized]>.status_code\n\n=========================== short test summary info ===========================\nFAILED backend\\test_app.py::test_unauthorized - assert 401 == 403\n1 failed, 10 passed in 0.83s",
+  "verified": false,
+  "wall_s": 33.4
+ },
+ {
+  "model": "moonshotai/Kimi-K2.7-Code",
+  "label": "Kimi K2.7 Code",
+  "maker": "Moonshot",
+  "app": "finance",
+  "tier": "hard",
+  "input_tokens": 558,
+  "output_tokens": 26913,
+  "cost_usd": 0.108182,
+  "gen_s": 1159.1,
+  "finish_reason": "stop",
+  "files": 13,
+  "endpoints": 7,
+  "loc": 1012,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": true
+   },
+   {
+    "name": "contract test",
+    "passed": true
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": true
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": true
+   },
+   {
+    "name": "build (vite)",
+    "passed": true
+   }
+  ],
+  "failed": [],
+  "first_failure_log": "",
+  "verified": true,
+  "wall_s": 1167.8
+ },
+ {
+  "model": "openai/gpt-oss-120b",
+  "label": "gpt-oss-120b",
+  "maker": "OpenAI",
+  "app": "helpdesk",
+  "tier": "medium",
+  "input_tokens": 626,
+  "output_tokens": 6628,
+  "cost_usd": 0.004071,
+  "gen_s": 14.4,
+  "finish_reason": "stop",
+  "files": 6,
+  "endpoints": 8,
+  "loc": 663,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": true
+   },
+   {
+    "name": "contract test",
+    "passed": true
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": true
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": false
+   },
+   {
+    "name": "build (vite)",
+    "passed": true
+   }
+  ],
+  "failed": [
+   "typecheck (tsc)"
+  ],
+  "first_failure_log": "nt-Type\": string; Authorization: string; } | { \"Content-Type\": string; Authorization?: undefined; }' is not assignable to type 'HeadersInit | undefined'.\n  Type '{ \"Content-Type\": string; Authorization?: undefined; }' is not assignable to type 'HeadersInit | undefined'.\n    Type '{ \"Content-Type\": string; Authorization?: undefined; }' is not assignable to type 'undefined'.\nsrc/App.tsx(130,7): error TS2322: Type '{ \"Content-Type\": string; Authorization: string; } | { \"Content-Type\": string; Authorization?: undefined; }' is not assignable to type 'HeadersInit | undefined'.\n  Type '{ \"Content-Type\": string; Authorization?: undefined; }' is not assignable to type 'HeadersInit | undefined'.\n    Type '{ \"Content-Type\": string; Authorization?: undefined; }' is not assignable to type 'undefined'.\n",
+  "verified": false,
+  "wall_s": 22.9
+ },
+ {
+  "model": "Qwen/Qwen3.5-397B-A17B",
+  "label": "Qwen 3.5 397B",
+  "maker": "Alibaba",
+  "app": "reading-list",
+  "tier": "easy",
+  "input_tokens": 591,
+  "output_tokens": 8362,
+  "cost_usd": 0.030458,
+  "gen_s": 53.6,
+  "finish_reason": "stop",
+  "files": 6,
+  "endpoints": 7,
+  "loc": 710,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": true
+   },
+   {
+    "name": "contract test",
+    "passed": true
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": false
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": true
+   },
+   {
+    "name": "build (vite)",
+    "passed": true
+   }
+  ],
+  "failed": [
+   "no placeholders"
+  ],
+  "first_failure_log": "src\\App.tsx: window.alert instead of in-app feedback",
+  "verified": false,
+  "wall_s": 65.9
+ },
+ {
+  "model": "google/gemma-3-27b-it",
+  "label": "Gemma 3 27B",
+  "maker": "Google",
+  "app": "helpdesk",
+  "tier": "medium",
+  "input_tokens": 619,
+  "output_tokens": 4051,
+  "cost_usd": 0.001277,
+  "gen_s": 63.4,
+  "finish_reason": "stop",
+  "files": 5,
+  "endpoints": 8,
+  "loc": 268,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": false
+   },
+   {
+    "name": "contract test",
+    "passed": false
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": true
+   },
+   {
+    "name": "calls the backend",
+    "passed": false
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": true
+   },
+   {
+    "name": "build (vite)",
+    "passed": false
+   }
+  ],
+  "failed": [
+   "pytest",
+   "contract test",
+   "calls the backend",
+   "build (vite)"
+  ],
+  "first_failure_log": "First failure (of 6):\nbackend\\test_app.py:9: in test_register\n    assert response.status_code == 201\nE   assert 422 == 201\nE    +  where 422 = <Response [422 Unprocessable Content]>.status_code\n\n=========================== short test summary info ===========================\nFAILED backend\\test_app.py::test_register - assert 422 == 201\nFAILED backend\\test_app.py::test_login - assert 422 == 200\nFAILED backend\\test_app.py::test_create_ticket - assert 422 == 201\nFAILED backend\\test_app.py::test_get_ticket - KeyError: 'id'\nFAILED backend\\test_app.py::test_update_ticket_status - KeyError: 'id'\nFAILED backend\\test_app.py::test_add_comment - KeyError: 'id'\n6 failed, 3 passed in 0.58s",
+  "verified": false,
+  "wall_s": 70.5
+ },
+ {
+  "model": "nvidia/nemotron-3-super-120b-a12b",
+  "label": "Nemotron 3 Super",
+  "maker": "NVIDIA",
+  "app": "helpdesk",
+  "tier": "medium",
+  "input_tokens": 589,
+  "output_tokens": 18949,
+  "cost_usd": 0.017231,
+  "gen_s": 80.8,
+  "finish_reason": "stop",
+  "files": 11,
+  "endpoints": 7,
+  "loc": 859,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": true
+   },
+   {
+    "name": "contract test",
+    "passed": false
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": true
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": false
+   },
+   {
+    "name": "build (vite)",
+    "passed": false
+   }
+  ],
+  "failed": [
+   "contract test",
+   "typecheck (tsc)",
+   "build (vite)"
+  ],
+  "first_failure_log": "ok   POST /api/tickets -> 201\nok   POST /api/tickets/{ticketId}/comments -> 201\nok   GET /api/tickets -> 200\nok   GET /api/tickets/{ticketId} -> 200\nFAIL POST /api/register: protected endpoint answered 201 WITHOUT a token (expected 401/403)\nFAIL POST /api/register: expected status 201, got 400: {\"detail\":\"Username already exists\"}\nFAIL POST /api/login: protected endpoint answered 200 WITHOUT a token (expected 401/403)\nFAIL PATCH /api/tickets/{ticketId}: protected endpoint answered 405 WITHOUT a token (expected 401/403)\nFAIL PATCH /api/tickets/{ticketId}: route missing (405)",
+  "verified": false,
+  "wall_s": 88.7
+ },
+ {
+  "model": "deepseek-ai/DeepSeek-V4-Pro",
+  "label": "DeepSeek V4 Pro",
+  "maker": "DeepSeek",
+  "app": "helpdesk",
+  "tier": "medium",
+  "input_tokens": 595,
+  "output_tokens": 7370,
+  "cost_usd": 0.026836,
+  "gen_s": 33.7,
+  "finish_reason": "stop",
+  "files": 5,
+  "endpoints": 7,
+  "loc": 765,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": false
+   },
+   {
+    "name": "contract test",
+    "passed": true
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": false
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": true
+   },
+   {
+    "name": "build (vite)",
+    "passed": true
+   }
+  ],
+  "failed": [
+   "pytest",
+   "no placeholders"
+  ],
+  "first_failure_log": "First failure (of 1):\nbackend\\test_app.py:61: in test_create_ticket_unauthorized\n    assert resp.status_code == 403\nE   assert 401 == 403\nE    +  where 401 = <Response [401 Unauthorized]>.status_code\n\n=========================== short test summary info ===========================\nFAILED backend\\test_app.py::test_create_ticket_unauthorized - assert 401 == 403\n1 failed, 13 passed in 1.02s",
+  "verified": false,
+  "wall_s": 42.8
+ },
+ {
+  "model": "Qwen/Qwen3.5-397B-A17B",
+  "label": "Qwen 3.5 397B",
+  "maker": "Alibaba",
+  "app": "helpdesk",
+  "tier": "medium",
+  "input_tokens": 594,
+  "output_tokens": 7768,
+  "cost_usd": 0.028321,
+  "gen_s": 49.9,
+  "finish_reason": "stop",
+  "files": 5,
+  "endpoints": 7,
+  "loc": 587,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": true
+   },
+   {
+    "name": "contract test",
+    "passed": true
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": true
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": true
+   },
+   {
+    "name": "build (vite)",
+    "passed": true
+   }
+  ],
+  "failed": [],
+  "first_failure_log": "",
+  "verified": true,
+  "wall_s": 58.3
+ },
+ {
+  "model": "openai/gpt-oss-120b",
+  "label": "gpt-oss-120b",
+  "maker": "OpenAI",
+  "app": "learning",
+  "tier": "hard",
+  "input_tokens": 625,
+  "output_tokens": 8615,
+  "cost_usd": 0.005263,
+  "gen_s": 17.7,
+  "finish_reason": "stop",
+  "files": 6,
+  "endpoints": 12,
+  "loc": 720,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": true
+   },
+   {
+    "name": "contract test",
+    "passed": false
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": true
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": true
+   },
+   {
+    "name": "build (vite)",
+    "passed": true
+   }
+  ],
+  "failed": [
+   "contract test"
+  ],
+  "first_failure_log": "1\nok   POST /courses/{course_id}/enroll -> 201\nskip POST /lessons/{lesson_id}/complete: route exists but has no record for the sample id (404); response not verified\nskip POST /lessons/{lesson_id}/answer: route exists but has no record for the sample id (404); response not verified\nok   GET /courses -> 200\nok   GET /courses/{course_id} -> 200\nok   GET /courses/{course_id}/lessons -> 200\nok   GET /courses/{course_id}/progress -> 200\nskip GET /lessons/{lesson_id}: route exists but has no record for the sample id (404); response not verified\nFAIL POST /courses/{course_id}/lessons: rejected a request built from the contract (422): {\"detail\":[{\"type\":\"value_error\",\"loc\":[\"body\",\"question\"],\"msg\":\"Value error, question must contain prompt, choices, correct_index\",\"input\":{},\"ctx\":{\"error\":{}}}]}",
+  "verified": false,
+  "wall_s": 25.8
+ },
+ {
+  "model": "google/gemma-3-27b-it",
+  "label": "Gemma 3 27B",
+  "maker": "Google",
+  "app": "learning",
+  "tier": "hard",
+  "input_tokens": 618,
+  "output_tokens": 6224,
+  "cost_usd": 0.001929,
+  "gen_s": 161.8,
+  "finish_reason": "stop",
+  "files": 8,
+  "endpoints": 12,
+  "loc": 482,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": false
+   },
+   {
+    "name": "contract test",
+    "passed": false
+   },
+   {
+    "name": "frontend files",
+    "passed": false
+   }
+  ],
+  "failed": [
+   "pytest",
+   "contract test",
+   "frontend files"
+  ],
+  "first_failure_log": "First failure (of 5):\nbackend\\test_app.py:9: in test_register_and_login\n    assert response.status_code == 201\nE   assert 200 == 201\nE    +  where 200 = <Response [200 OK]>.status_code\n\n=========================== short test summary info ===========================\nFAILED backend\\test_app.py::test_register_and_login - assert 200 == 201\nFAILED backend\\test_app.py::test_create_course - KeyError: 'token'\nFAILED backend\\test_app.py::test_create_lesson - sqlite3.OperationalError: da...\nFAILED backend\\test_app.py::test_enroll_and_complete_lesson - KeyError: 'token'\nFAILED backend\\test_app.py::test_answer_lesson - sqlite3.OperationalError: da...\n5 failed in 12.57s",
+  "verified": false,
+  "wall_s": 177.1
+ },
+ {
+  "model": "nvidia/nemotron-3-super-120b-a12b",
+  "label": "Nemotron 3 Super",
+  "maker": "NVIDIA",
+  "app": "learning",
+  "tier": "hard",
+  "input_tokens": 587,
+  "output_tokens": 29332,
+  "cost_usd": 0.026575,
+  "gen_s": 124.6,
+  "finish_reason": "stop",
+  "files": 11,
+  "endpoints": 0,
+  "loc": 1127,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": false
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": false
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": false
+   },
+   {
+    "name": "build (vite)",
+    "passed": false
+   }
+  ],
+  "failed": [
+   "contract valid",
+   "no placeholders",
+   "typecheck (tsc)",
+   "build (vite)"
+  ],
+  "first_failure_log": "'str' object has no attribute 'get'",
+  "verified": false,
+  "wall_s": 128.9
+ },
+ {
+  "model": "moonshotai/Kimi-K2.7-Code",
+  "label": "Kimi K2.7 Code",
+  "maker": "Moonshot",
+  "app": "smart-notes",
+  "tier": "medium",
+  "input_tokens": 565,
+  "output_tokens": 26015,
+  "cost_usd": 0.104597,
+  "gen_s": 1065.2,
+  "finish_reason": "stop",
+  "files": 8,
+  "endpoints": 8,
+  "loc": 1261,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": false
+   },
+   {
+    "name": "contract test",
+    "passed": false
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": true
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": false
+   },
+   {
+    "name": "build (vite)",
+    "passed": true
+   }
+  ],
+  "failed": [
+   "pytest",
+   "contract test",
+   "typecheck (tsc)"
+  ],
+  "first_failure_log": "First failure (of 2):\nbackend\\test_app.py:143: in test_get_note\n    assert data[\"tags\"] == note[\"tags\"]\nE   AssertionError: assert ['note', 'one...est', 'three'] == ['sentence', ...est', 'three']\nE     \nE     At index 0 diff: 'note' != 'sentence'\nE     Use -v to get more diff\n\n=========================== short test summary info ===========================\nFAILED backend\\test_app.py::test_get_note - AssertionError: assert ['note', '...\nFAILED backend\\test_app.py::test_unauthorized - assert 401 == 403\n2 failed, 12 passed, 9 warnings in 0.90s",
+  "verified": false,
+  "wall_s": 1073.7
+ },
+ {
+  "model": "deepseek-ai/DeepSeek-V4-Pro",
+  "label": "DeepSeek V4 Pro",
+  "maker": "DeepSeek",
+  "app": "learning",
+  "tier": "hard",
+  "input_tokens": 593,
+  "output_tokens": 10272,
+  "cost_usd": 0.03699,
+  "gen_s": 45.5,
+  "finish_reason": "stop",
+  "files": 5,
+  "endpoints": 9,
+  "loc": 961,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": false
+   },
+   {
+    "name": "contract test",
+    "passed": true
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": true
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": true
+   },
+   {
+    "name": "build (vite)",
+    "passed": true
+   }
+  ],
+  "failed": [
+   "pytest"
+  ],
+  "first_failure_log": "First failure (of 1):\nbackend\\test_app.py:231: in test_unauthorized\n    assert resp.status_code == 403\nE   assert 401 == 403\nE    +  where 401 = <Response [401 Unauthorized]>.status_code\n\n=========================== short test summary info ===========================\nFAILED backend\\test_app.py::test_unauthorized - assert 401 == 403\n1 failed, 17 passed in 1.63s",
+  "verified": false,
+  "wall_s": 55.5
+ },
+ {
+  "model": "Qwen/Qwen3.5-397B-A17B",
+  "label": "Qwen 3.5 397B",
+  "maker": "Alibaba",
+  "app": "learning",
+  "tier": "hard",
+  "input_tokens": 593,
+  "output_tokens": 9472,
+  "cost_usd": 0.034455,
+  "gen_s": 67.3,
+  "finish_reason": "stop",
+  "files": 5,
+  "endpoints": 10,
+  "loc": 703,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": true
+   },
+   {
+    "name": "contract test",
+    "passed": true
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": false
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": true
+   },
+   {
+    "name": "build (vite)",
+    "passed": true
+   }
+  ],
+  "failed": [
+   "no placeholders"
+  ],
+  "first_failure_log": "src\\App.tsx: window.alert instead of in-app feedback",
+  "verified": false,
+  "wall_s": 75.8
+ },
+ {
+  "model": "moonshotai/Kimi-K2.7-Code",
+  "label": "Kimi K2.7 Code",
+  "maker": "Moonshot",
+  "app": "reading-list",
+  "tier": "easy",
+  "input_tokens": 560,
+  "output_tokens": 17278,
+  "cost_usd": 0.069644,
+  "gen_s": 679.3,
+  "finish_reason": "stop",
+  "files": 6,
+  "endpoints": 6,
+  "loc": 874,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": true
+   },
+   {
+    "name": "contract test",
+    "passed": false
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": true
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": true
+   },
+   {
+    "name": "build (vite)",
+    "passed": true
+   }
+  ],
+  "failed": [
+   "contract test"
+  ],
+  "first_failure_log": "FAIL POST /register: route missing (404)\nFAIL POST /login: route missing (404)\nFAIL POST /books: protected endpoint answered 404 WITHOUT a token (expected 401/403)\nFAIL POST /books: route missing (404)\nFAIL GET /books: protected endpoint answered 404 WITHOUT a token (expected 401/403)\nFAIL GET /books: route missing (404)\nFAIL PUT /books/{id}: protected endpoint answered 404 WITHOUT a token (expected 401/403)\nFAIL PUT /books/{id}: route missing (404)\nFAIL DELETE /books/{id}: protected endpoint answered 404 WITHOUT a token (expected 401/403)\nFAIL DELETE /books/{id}: route missing (404)",
+  "verified": false,
+  "wall_s": 688.9
+ },
+ {
+  "model": "moonshotai/Kimi-K2.7-Code",
+  "label": "Kimi K2.7 Code",
+  "maker": "Moonshot",
+  "app": "helpdesk",
+  "tier": "medium",
+  "input_tokens": 563,
+  "output_tokens": 40404,
+  "cost_usd": 0.162151,
+  "gen_s": 1740.3,
+  "finish_reason": "stop",
+  "files": 12,
+  "endpoints": 8,
+  "loc": 1398,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": true
+   },
+   {
+    "name": "contract test",
+    "passed": true
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": true
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": true
+   },
+   {
+    "name": "build (vite)",
+    "passed": true
+   }
+  ],
+  "failed": [],
+  "first_failure_log": "",
+  "verified": true,
+  "wall_s": 1750.6
+ },
+ {
+  "model": "moonshotai/Kimi-K2.7-Code",
+  "label": "Kimi K2.7 Code",
+  "maker": "Moonshot",
+  "app": "learning",
+  "tier": "hard",
+  "input_tokens": 562,
+  "output_tokens": 32580,
+  "cost_usd": 0.130854,
+  "gen_s": 1453.5,
+  "finish_reason": "stop",
+  "files": 8,
+  "endpoints": 16,
+  "loc": 1546,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": false
+   },
+   {
+    "name": "pytest",
+    "passed": false
+   },
+   {
+    "name": "contract test",
+    "passed": false
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": true
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": true
+   },
+   {
+    "name": "build (vite)",
+    "passed": true
+   }
+  ],
+  "failed": [
+   "lint (ruff)",
+   "pytest",
+   "contract test"
+  ],
+  "first_failure_log": "F821 Undefined name `LessonInput`\n   --> backend\\app.py:406:29\n    |\n404 | )\n405 | def create_lesson(\n406 |     course_id: int, lesson: LessonInput, user: dict = Depends(get_current_user)\n    |                             ^^^^^^^^^^^\n407 | ) -> dict:\n408 |     db = get_db()\n    |\n\nF821 Undefined name `LessonInput`\n   --> backend\\app.py:452:13\n    |\n450 |     course_id: int,\n451 |     lesson_id: int,\n452 |     lesson: LessonInput,\n    |             ^^^^^^^^^^^\n453 |     user: dict = Depends(get_current_user),\n454 | ) -> dict:\n    |\n\nFound 2 errors.",
+  "verified": false,
+  "wall_s": 1462.7
+ },
+ {
+  "model": "moonshotai/Kimi-K2.7-Code",
+  "label": "Kimi K2.7 Code",
+  "maker": "Moonshot",
+  "app": "todo",
+  "tier": "easy",
+  "input_tokens": 554,
+  "output_tokens": 48000,
+  "cost_usd": 0.192526,
+  "gen_s": 2261.3,
+  "finish_reason": "length",
+  "files": 0,
+  "endpoints": 0,
+  "loc": 0,
+  "checks": [
+   {
+    "name": "files written",
+    "passed": false
+   }
+  ],
+  "failed": [
+   "files written"
+  ],
+  "first_failure_log": "no files parsed",
+  "verified": false,
+  "wall_s": 2261.3
+ },
+ {
+  "model": "nvidia/nemotron-3-super-120b-a12b",
+  "label": "Nemotron 3 Super",
+  "maker": "NVIDIA",
+  "app": "contacts",
+  "tier": "medium",
+  "input_tokens": 583,
+  "output_tokens": 10339,
+  "cost_usd": 0.00948,
+  "gen_s": 39.8,
+  "finish_reason": "stop",
+  "files": 5,
+  "endpoints": 7,
+  "loc": 903,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": false
+   },
+   {
+    "name": "contract test",
+    "passed": false
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": true
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": false
+   },
+   {
+    "name": "build (vite)",
+    "passed": false
+   }
+  ],
+  "failed": [
+   "pytest",
+   "contract test",
+   "typecheck (tsc)",
+   "build (vite)"
+  ],
+  "first_failure_log": "mporting test module 'D:\\nvidia hacakatooh\\agentforge\\data\\bench_oneshot\\projects\\nemotron-3-super\\contacts\\backend\\test_app.py'.\nHint: make sure your test modules/packages have valid Python names.\nTraceback:\nC:\\Users\\NAMAN MAHADULE\\AppData\\Local\\Programs\\Python\\Python314\\Lib\\importlib\\__init__.py:88: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nbackend\\test_app.py:3: in <module>\n    from backend.app import app, init_db, TOKENS\nbackend\\app.py:71: in <module>\n    class ContactBase(BaseModel):\n\n=========================== short test summary info ===========================\nERROR backend\\test_app.py\n!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!\n1 error in 0.62s",
+  "verified": false,
+  "wall_s": 46.7
+ },
+ {
+  "model": "moonshotai/Kimi-K2.7-Code",
+  "label": "Kimi K2.7 Code",
+  "maker": "Moonshot",
+  "app": "habits",
+  "tier": "easy",
+  "input_tokens": 545,
+  "output_tokens": 48000,
+  "cost_usd": 0.192518,
+  "gen_s": 2248.5,
+  "finish_reason": "length",
+  "files": 0,
+  "endpoints": 0,
+  "loc": 0,
+  "checks": [
+   {
+    "name": "files written",
+    "passed": false
+   }
+  ],
+  "failed": [
+   "files written"
+  ],
+  "first_failure_log": "no files parsed",
+  "verified": false,
+  "wall_s": 2248.5
+ },
+ {
+  "model": "moonshotai/Kimi-K2.7-Code",
+  "label": "Kimi K2.7 Code",
+  "maker": "Moonshot",
+  "app": "arcade",
+  "tier": "hard",
+  "input_tokens": 547,
+  "output_tokens": 48000,
+  "cost_usd": 0.19252,
+  "gen_s": 2209.4,
+  "finish_reason": "length",
+  "files": 2,
+  "endpoints": 6,
+  "loc": 200,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": false
+   },
+   {
+    "name": "frontend files",
+    "passed": false
+   }
+  ],
+  "failed": [
+   "required files",
+   "frontend files"
+  ],
+  "first_failure_log": "missing: ['backend/test_app.py']",
+  "verified": false,
+  "wall_s": 2209.4
+ },
+ {
+  "model": "nvidia/nemotron-3-super-120b-a12b",
+  "label": "Nemotron 3 Super",
+  "maker": "NVIDIA",
+  "app": "bookmarks",
+  "tier": "easy",
+  "input_tokens": 571,
+  "output_tokens": 13697,
+  "cost_usd": 0.012499,
+  "gen_s": 77.9,
+  "finish_reason": "stop",
+  "files": 5,
+  "endpoints": 7,
+  "loc": 650,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": true
+   },
+   {
+    "name": "contract test",
+    "passed": true
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": true
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": false
+   },
+   {
+    "name": "build (vite)",
+    "passed": true
+   }
+  ],
+  "failed": [
+   "typecheck (tsc)"
+  ],
+  "first_failure_log": "src/App.tsx(212,12): error TS2552: Cannot find name 'logging'. Did you mean 'login'?\n",
+  "verified": false,
+  "wall_s": 88.9
+ },
+ {
+  "model": "nvidia/nemotron-3-super-120b-a12b",
+  "label": "Nemotron 3 Super",
+  "maker": "NVIDIA",
+  "app": "recipes",
+  "tier": "easy",
+  "input_tokens": 577,
+  "output_tokens": 10690,
+  "cost_usd": 0.009794,
+  "gen_s": 42.0,
+  "finish_reason": "stop",
+  "files": 6,
+  "endpoints": 7,
+  "loc": 656,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": true
+   },
+   {
+    "name": "contract test",
+    "passed": true
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": false
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": true
+   },
+   {
+    "name": "build (vite)",
+    "passed": true
+   }
+  ],
+  "failed": [
+   "no placeholders"
+  ],
+  "first_failure_log": "src\\App.tsx: window.alert instead of in-app feedback",
+  "verified": false,
+  "wall_s": 58.1
+ },
+ {
+  "model": "nvidia/nemotron-3-super-120b-a12b",
+  "label": "Nemotron 3 Super",
+  "maker": "NVIDIA",
+  "app": "kanban",
+  "tier": "medium",
+  "input_tokens": 590,
+  "output_tokens": 25207,
+  "cost_usd": 0.022863,
+  "gen_s": 124.7,
+  "finish_reason": "stop",
+  "files": 11,
+  "endpoints": 12,
+  "loc": 997,
+  "checks": [
+   {
+    "name": "contract valid",
+    "passed": true
+   },
+   {
+    "name": "required files",
+    "passed": true
+   },
+   {
+    "name": "compiles",
+    "passed": true
+   },
+   {
+    "name": "lint (ruff)",
+    "passed": true
+   },
+   {
+    "name": "pytest",
+    "passed": false
+   },
+   {
+    "name": "contract test",
+    "passed": false
+   },
+   {
+    "name": "frontend files",
+    "passed": true
+   },
+   {
+    "name": "no placeholders",
+    "passed": true
+   },
+   {
+    "name": "calls the backend",
+    "passed": true
+   },
+   {
+    "name": "typecheck (tsc)",
+    "passed": false
+   },
+   {
+    "name": "build (vite)",
+    "passed": false
+   }
+  ],
+  "failed": [
+   "pytest",
+   "contract test",
+   "typecheck (tsc)",
+   "build (vite)"
+  ],
+  "first_failure_log": "contextlib.py:627: in close\n    self.__exit__(None, None, None)\nC:\\Users\\NAMAN MAHADULE\\AppData\\Local\\Programs\\Python\\Python314\\Lib\\contextlib.py:619: in __exit__\n    raise exc\nC:\\Users\\NAMAN MAHADULE\\AppData\\Local\\Programs\\Python\\Python314\\Lib\\contextlib.py:604: in __exit__\n    if cb(*exc_details):\n       ^^^^^^^^^^^^^^^^\nbackend\\app.py:161: in list_projects\n    (current_user[\"id\"],),\n     ^^^^^^^^^^^^^^^^^^\nE   IndexError: No item with that key\n\n=========================== short test summary info ===========================\nFAILED backend\\test_app.py::test_register_and_login - IndexError: No item wit...\nFAILED backend\\test_app.py::test_project_crud - IndexError: No item with that...\nFAILED backend\\test_app.py::test_task_crud - IndexError: No item with that key\n3 failed, 1 passed in 1.33s",
+  "verified": false,
+  "wall_s": 144.5
+ }
+]

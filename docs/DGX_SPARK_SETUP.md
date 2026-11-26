@@ -129,3 +129,40 @@ the same way in both modes.
 These scripts follow the NVIDIA model cards' "DGX Spark (GB10)" recipes as of
 October 2026. They have **not been run on a Spark yet**, so treat the first run as
 the test.
+
+## 6. Local mode on the Spark (agent workspace): checklist for the first power-on
+
+Local mode (docs/LOCAL_MODE.md) lets the AgentForge agent run commands **on the Spark**. Nothing below has been
+run on a Spark yet. `scripts/spark_check.py` tells you exactly what works.
+
+On the Spark:
+
+```bash
+cd ~/agentforge/deploy/spark
+./setup.sh super && ./serve.sh super          # Nemotron 3 Super on 127.0.0.1:8000 (tool calling enabled)
+./exec-service.sh install                     # execution service on 127.0.0.1:8765, workspaces in ~/agentforge-ws
+```
+
+On the AgentForge machine (Windows laptop):
+
+```bash
+scp <user>@<spark>:~/.agentforge-exec/token %USERPROFILE%\spark-exec-token
+ssh -N -L 8765:127.0.0.1:8765 -L 8000:127.0.0.1:8000 <user>@<spark>
+python scripts/spark_check.py --endpoint http://127.0.0.1:8000 --exec-token-file %USERPROFILE%\spark-exec-token --agent
+```
+
+`READY` means: the execution service answers and accepts the token, Super answers a real chat request, the
+tool-calling, streaming and JSON probes ran, and a small agent task passed its verification command. Then start the
+API with local mode on a port **other than 8000**, because the tunnel uses 8000 for the model:
+
+```bash
+python scripts/dev_local_server.py --port 8080 --exec-token-file %USERPROFILE%\spark-exec-token
+```
+
+Notes:
+- If AgentForge itself runs on the Spark, it also needs a port other than 8000 (Super uses 8000). Set
+  `AF_SERVER_PORT` to match so discovery doesn't probe the API itself.
+- Super's thinking can be switched per endpoint in **Local models → Request options**, for example
+  `{"chat_template_kwargs": {"enable_thinking": true, "low_effort": true}}`, the same values the `spark-*` cloud profiles use.
+- Super decodes at about 15-23 tokens/s. A long agent task takes minutes per step; the default limits (600 s per model
+  call, 3600 s per task) allow for that.

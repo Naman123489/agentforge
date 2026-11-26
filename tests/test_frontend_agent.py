@@ -348,6 +348,14 @@ def test_template_has_action_hook_and_prompt_warns_about_known_type_errors(tmp_p
     assert "useAction" in system and "Never cast errors" in system
 
 
+def test_template_restores_the_global_jsx_namespace(tmp_path):
+    """run_c601c3f735be: `let content: JSX.Element` failed tsc 4x (TS2503: React 19 types have no global JSX)."""
+    agent, _ = make(ok(GOOD), max_iterations=1)
+    run(agent, task(), tmp_path)
+    shim = (tmp_path / "frontend" / "src" / "jsx.d.ts").read_text(encoding="utf-8")
+    assert "declare global" in shim and "namespace JSX" in shim and "type Element = ReactJSX.Element" in shim
+
+
 def test_repair_shows_source_at_each_error_and_asks_for_minimal_fix(tmp_path):
     agent, client = make(ok(GOOD), ok(GOOD), runner=FakeToolRunner(tsc_fail=[TSC_ERROR]))
     run(agent, task(), tmp_path)

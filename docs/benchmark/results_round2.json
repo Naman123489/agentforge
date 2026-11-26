@@ -1,0 +1,622 @@
+[
+  {
+    "app": "todo",
+    "tier": "easy",
+    "run_id": "run_ed43ddfae86b",
+    "status": "done",
+    "verified": true,
+    "error": null,
+    "wall_s": 145,
+    "tokens": 88706,
+    "cost_usd": 0.0581,
+    "premium_cost_usd": 0.0103,
+    "models": [
+      "nvidia/nemotron-3-super-120b-a12b",
+      "reflection/beam"
+    ],
+    "attempts": {
+      "plan_and_contract": 1,
+      "backend_build": 1,
+      "frontend_build": 1,
+      "review_and_integrate": 1
+    },
+    "first_pass": true,
+    "required_checks": {
+      "passed": 16,
+      "total": 16
+    },
+    "failed_checks": [],
+    "visual_rounds": 1,
+    "visual_defects": 0,
+    "forms_ok": 3,
+    "forms_total": 3,
+    "escalations": 0,
+    "endpoints": 6,
+    "backend_files": 2,
+    "backend_loc": 491,
+    "frontend_files": 11,
+    "frontend_loc": 1052,
+    "reverify": {
+      "pytest": true,
+      "contract_test": true,
+      "frontend_build": true
+    }
+  },
+  {
+    "app": "contacts",
+    "tier": "medium",
+    "run_id": "run_099c69ca92e3",
+    "status": "done",
+    "verified": true,
+    "error": null,
+    "wall_s": 170,
+    "tokens": 97740,
+    "cost_usd": 0.0673,
+    "premium_cost_usd": 0.0174,
+    "models": [
+      "nvidia/nemotron-3-super-120b-a12b",
+      "reflection/beam"
+    ],
+    "attempts": {
+      "plan_and_contract": 1,
+      "backend_build": 1,
+      "frontend_build": 1,
+      "review_and_integrate": 1
+    },
+    "first_pass": true,
+    "required_checks": {
+      "passed": 16,
+      "total": 16
+    },
+    "failed_checks": [],
+    "visual_rounds": 1,
+    "visual_defects": 0,
+    "forms_ok": 2,
+    "forms_total": 2,
+    "escalations": 0,
+    "endpoints": 8,
+    "backend_files": 2,
+    "backend_loc": 524,
+    "frontend_files": 15,
+    "frontend_loc": 1299,
+    "reverify": {
+      "pytest": true,
+      "contract_test": true,
+      "frontend_build": true
+    }
+  },
+  {
+    "app": "ecommerce",
+    "tier": "hard",
+    "run_id": "run_7be3f395856a",
+    "status": "failed",
+    "verified": false,
+    "error": "not a usable OpenAPI 3.x document: 'schemas'",
+    "wall_s": 81,
+    "tokens": 28647,
+    "cost_usd": 0.0217,
+    "premium_cost_usd": 0.0217,
+    "models": [
+      "nvidia/nemotron-3-super-120b-a12b"
+    ],
+    "attempts": {
+      "plan_and_contract": 1,
+      "backend_build": 1,
+      "frontend_build": 1,
+      "review_and_integrate": 1
+    },
+    "first_pass": false,
+    "required_checks": {
+      "passed": 0,
+      "total": 0
+    },
+    "failed_checks": [],
+    "visual_rounds": null,
+    "visual_defects": 0,
+    "forms_ok": 0,
+    "forms_total": 0,
+    "escalations": 0,
+    "endpoints": 12,
+    "backend_files": 0,
+    "backend_loc": 0,
+    "frontend_files": 0,
+    "frontend_loc": 0,
+    "reverify": {}
+  },
+  {
+    "app": "bookmarks",
+    "tier": "easy",
+    "run_id": "run_4855f1159f8a",
+    "status": "done",
+    "verified": true,
+    "error": null,
+    "wall_s": 313,
+    "tokens": 162656,
+    "cost_usd": 0.1095,
+    "premium_cost_usd": 0.0144,
+    "models": [
+      "nvidia/nemotron-3-super-120b-a12b",
+      "reflection/beam"
+    ],
+    "attempts": {
+      "plan_and_contract": 1,
+      "backend_build": 1,
+      "frontend_build": 1,
+      "review_and_integrate": 1
+    },
+    "first_pass": true,
+    "required_checks": {
+      "passed": 16,
+      "total": 16
+    },
+    "failed_checks": [],
+    "visual_rounds": 2,
+    "visual_defects": 2,
+    "forms_ok": 4,
+    "forms_total": 4,
+    "escalations": 0,
+    "endpoints": 7,
+    "backend_files": 2,
+    "backend_loc": 492,
+    "frontend_files": 11,
+    "frontend_loc": 1180,
+    "reverify": {
+      "pytest": true,
+      "contract_test": true,
+      "frontend_build": true
+    }
+  },
+  {
+    "app": "kanban",
+    "tier": "medium",
+    "run_id": "run_e3a019d066c1",
+    "status": "failed",
+    "verified": false,
+    "error": "contract operations no backend task lists in endpoints: DELETE /api/projects/{projectId}, GET /api/me, GET /api/projects/{projectId}, GET /api/projects/{projectId}/tasks, GET /api/tasks/{taskId}, PATCH /api/tasks/{taskId}, POST /api/auth/login, POST /api/auth/register, POST /api/projects, POST /api/projects/{projectId}/tasks, PUT /api/projects/{projectId}",
+    "wall_s": 86,
+    "tokens": 30074,
+    "cost_usd": 0.0228,
+    "premium_cost_usd": 0.0228,
+    "models": [
+      "nvidia/nemotron-3-super-120b-a12b"
+    ],
+    "attempts": {
+      "plan_and_contract": 1,
+      "backend_build": 1,
+      "frontend_build": 1,
+      "review_and_integrate": 1
+    },
+    "first_pass": false,
+    "required_checks": {
+      "passed": 0,
+      "total": 0
+    },
+    "failed_checks": [],
+    "visual_rounds": null,
+    "visual_defects": 0,
+    "forms_ok": 0,
+    "forms_total": 0,
+    "escalations": 0,
+    "endpoints": 11,
+    "backend_files": 0,
+    "backend_loc": 0,
+    "frontend_files": 0,
+    "frontend_loc": 0,
+    "reverify": {}
+  },
+  {
+    "app": "saas-dashboard",
+    "tier": "hard",
+    "run_id": "run_0ee30e6756c0",
+    "status": "failed",
+    "verified": false,
+    "error": "Reviewer rejected the build after 4 attempts; workspace restored to stage-run_0ee30e6756c0-plan_and_contract-green.",
+    "wall_s": 999,
+    "tokens": 433536,
+    "cost_usd": 0.2929,
+    "premium_cost_usd": 0.2064,
+    "models": [
+      "nvidia/nemotron-3-super-120b-a12b",
+      "reflection/beam"
+    ],
+    "attempts": {
+      "plan_and_contract": 1,
+      "backend_build": 4,
+      "frontend_build": 1,
+      "review_and_integrate": 4
+    },
+    "first_pass": false,
+    "required_checks": {
+      "passed": 15,
+      "total": 16
+    },
+    "failed_checks": [
+      "backend: contract test"
+    ],
+    "visual_rounds": null,
+    "visual_defects": 0,
+    "forms_ok": 0,
+    "forms_total": 0,
+    "escalations": 14,
+    "endpoints": 8,
+    "backend_files": 0,
+    "backend_loc": 0,
+    "frontend_files": 0,
+    "frontend_loc": 0,
+    "reverify": {}
+  },
+  {
+    "app": "recipes",
+    "tier": "easy",
+    "run_id": "run_8fbb95558ff1",
+    "status": "done",
+    "verified": true,
+    "error": null,
+    "wall_s": 173,
+    "tokens": 84045,
+    "cost_usd": 0.063,
+    "premium_cost_usd": 0.0134,
+    "models": [
+      "nvidia/nemotron-3-super-120b-a12b",
+      "reflection/beam"
+    ],
+    "attempts": {
+      "plan_and_contract": 1,
+      "backend_build": 1,
+      "frontend_build": 1,
+      "review_and_integrate": 1
+    },
+    "first_pass": true,
+    "required_checks": {
+      "passed": 16,
+      "total": 16
+    },
+    "failed_checks": [],
+    "visual_rounds": 1,
+    "visual_defects": 0,
+    "forms_ok": 2,
+    "forms_total": 2,
+    "escalations": 0,
+    "endpoints": 7,
+    "backend_files": 2,
+    "backend_loc": 499,
+    "frontend_files": 16,
+    "frontend_loc": 1573,
+    "reverify": {
+      "pytest": true,
+      "contract_test": true,
+      "frontend_build": true
+    }
+  },
+  {
+    "app": "event-booking",
+    "tier": "medium",
+    "run_id": "run_577916ad742e",
+    "status": "failed",
+    "verified": false,
+    "error": "Backend agent requested a contract change: The documented EventCreate.date example ('2025-10-15T18:30:00Z') is earlier than the current server time, while the API must reject past event dates. A contract test using the documented sample therefore expects 201 but receives 400.",
+    "wall_s": 125,
+    "tokens": 98318,
+    "cost_usd": 0.068,
+    "premium_cost_usd": 0.0058,
+    "models": [
+      "nvidia/nemotron-3-super-120b-a12b",
+      "reflection/beam"
+    ],
+    "attempts": {
+      "plan_and_contract": 1,
+      "backend_build": 1,
+      "frontend_build": 1,
+      "review_and_integrate": 1
+    },
+    "first_pass": false,
+    "required_checks": {
+      "passed": 0,
+      "total": 0
+    },
+    "failed_checks": [],
+    "visual_rounds": null,
+    "visual_defects": 0,
+    "forms_ok": 0,
+    "forms_total": 0,
+    "escalations": 0,
+    "endpoints": 8,
+    "backend_files": 2,
+    "backend_loc": 506,
+    "frontend_files": 13,
+    "frontend_loc": 1295,
+    "reverify": {}
+  },
+  {
+    "app": "finance",
+    "tier": "hard",
+    "run_id": "run_83d6e06a898b",
+    "status": "done",
+    "verified": true,
+    "error": null,
+    "wall_s": 340,
+    "tokens": 202254,
+    "cost_usd": 0.1352,
+    "premium_cost_usd": 0.0446,
+    "models": [
+      "nvidia/nemotron-3-super-120b-a12b",
+      "reflection/beam"
+    ],
+    "attempts": {
+      "plan_and_contract": 1,
+      "backend_build": 2,
+      "frontend_build": 1,
+      "review_and_integrate": 2
+    },
+    "first_pass": false,
+    "required_checks": {
+      "passed": 16,
+      "total": 16
+    },
+    "failed_checks": [],
+    "visual_rounds": 2,
+    "visual_defects": 1,
+    "forms_ok": 4,
+    "forms_total": 4,
+    "escalations": 4,
+    "endpoints": 7,
+    "backend_files": 2,
+    "backend_loc": 524,
+    "frontend_files": 19,
+    "frontend_loc": 1373,
+    "reverify": {
+      "pytest": true,
+      "contract_test": true,
+      "frontend_build": true
+    }
+  },
+  {
+    "app": "habits",
+    "tier": "easy",
+    "run_id": "run_b4478d4d203f",
+    "status": "done",
+    "verified": true,
+    "error": null,
+    "wall_s": 171,
+    "tokens": 81484,
+    "cost_usd": 0.0556,
+    "premium_cost_usd": 0.0127,
+    "models": [
+      "nvidia/nemotron-3-super-120b-a12b",
+      "reflection/beam"
+    ],
+    "attempts": {
+      "plan_and_contract": 1,
+      "backend_build": 1,
+      "frontend_build": 1,
+      "review_and_integrate": 1
+    },
+    "first_pass": true,
+    "required_checks": {
+      "passed": 16,
+      "total": 16
+    },
+    "failed_checks": [],
+    "visual_rounds": 1,
+    "visual_defects": 0,
+    "forms_ok": 1,
+    "forms_total": 1,
+    "escalations": 0,
+    "endpoints": 5,
+    "backend_files": 2,
+    "backend_loc": 415,
+    "frontend_files": 14,
+    "frontend_loc": 1164,
+    "reverify": {
+      "pytest": true,
+      "contract_test": true,
+      "frontend_build": true
+    }
+  },
+  {
+    "app": "smart-notes",
+    "tier": "medium",
+    "run_id": "run_8384b358b38d",
+    "status": "cancelled",
+    "verified": false,
+    "error": "Cancelled by user.",
+    "wall_s": 222,
+    "tokens": 151243,
+    "cost_usd": 0.1195,
+    "premium_cost_usd": 0.0089,
+    "models": [
+      "nvidia/nemotron-3-super-120b-a12b",
+      "reflection/beam"
+    ],
+    "attempts": {
+      "plan_and_contract": 1,
+      "backend_build": 1,
+      "frontend_build": 1,
+      "review_and_integrate": 1
+    },
+    "first_pass": true,
+    "required_checks": {
+      "passed": 16,
+      "total": 16
+    },
+    "failed_checks": [],
+    "visual_rounds": 1,
+    "visual_defects": 1,
+    "forms_ok": 1,
+    "forms_total": 3,
+    "escalations": 0,
+    "endpoints": 4,
+    "backend_files": 2,
+    "backend_loc": 579,
+    "frontend_files": 11,
+    "frontend_loc": 1047,
+    "reverify": {}
+  },
+  {
+    "app": "arcade",
+    "tier": "hard",
+    "run_id": "run_f3ba99c4f5ba",
+    "status": "done",
+    "verified": true,
+    "error": null,
+    "wall_s": 206,
+    "tokens": 138364,
+    "cost_usd": 0.0958,
+    "premium_cost_usd": 0.0135,
+    "models": [
+      "nvidia/nemotron-3-super-120b-a12b",
+      "reflection/beam"
+    ],
+    "attempts": {
+      "plan_and_contract": 1,
+      "backend_build": 1,
+      "frontend_build": 1,
+      "review_and_integrate": 1
+    },
+    "first_pass": true,
+    "required_checks": {
+      "passed": 16,
+      "total": 16
+    },
+    "failed_checks": [],
+    "visual_rounds": 1,
+    "visual_defects": 0,
+    "forms_ok": 1,
+    "forms_total": 1,
+    "escalations": 1,
+    "endpoints": 4,
+    "backend_files": 2,
+    "backend_loc": 395,
+    "frontend_files": 18,
+    "frontend_loc": 1697,
+    "reverify": {
+      "pytest": true,
+      "contract_test": true,
+      "frontend_build": true
+    }
+  },
+  {
+    "app": "reading-list",
+    "tier": "easy",
+    "run_id": "run_601234a232a8",
+    "status": "done",
+    "verified": true,
+    "error": null,
+    "wall_s": 147,
+    "tokens": 86535,
+    "cost_usd": 0.0534,
+    "premium_cost_usd": 0.0044,
+    "models": [
+      "nvidia/nemotron-3-super-120b-a12b",
+      "reflection/beam"
+    ],
+    "attempts": {
+      "plan_and_contract": 1,
+      "backend_build": 1,
+      "frontend_build": 1,
+      "review_and_integrate": 1
+    },
+    "first_pass": true,
+    "required_checks": {
+      "passed": 16,
+      "total": 16
+    },
+    "failed_checks": [],
+    "visual_rounds": 1,
+    "visual_defects": 0,
+    "forms_ok": 1,
+    "forms_total": 1,
+    "escalations": 0,
+    "endpoints": 7,
+    "backend_files": 2,
+    "backend_loc": 521,
+    "frontend_files": 14,
+    "frontend_loc": 1268,
+    "reverify": {
+      "pytest": true,
+      "contract_test": true,
+      "frontend_build": true
+    }
+  },
+  {
+    "app": "helpdesk",
+    "tier": "medium",
+    "run_id": "run_2234ca33b457",
+    "status": "done",
+    "verified": true,
+    "error": null,
+    "wall_s": 257,
+    "tokens": 182274,
+    "cost_usd": 0.112,
+    "premium_cost_usd": 0.0274,
+    "models": [
+      "nvidia/nemotron-3-super-120b-a12b",
+      "reflection/beam"
+    ],
+    "attempts": {
+      "plan_and_contract": 1,
+      "backend_build": 2,
+      "frontend_build": 2,
+      "review_and_integrate": 2
+    },
+    "first_pass": false,
+    "required_checks": {
+      "passed": 16,
+      "total": 16
+    },
+    "failed_checks": [],
+    "visual_rounds": 1,
+    "visual_defects": 0,
+    "forms_ok": 1,
+    "forms_total": 1,
+    "escalations": 3,
+    "endpoints": 7,
+    "backend_files": 2,
+    "backend_loc": 515,
+    "frontend_files": 12,
+    "frontend_loc": 1275,
+    "reverify": {
+      "pytest": true,
+      "contract_test": true,
+      "frontend_build": true
+    }
+  },
+  {
+    "app": "learning",
+    "tier": "hard",
+    "run_id": "run_38bf57d52b33",
+    "status": "failed",
+    "verified": false,
+    "error": "T2: endpoint 'POST /api/enrollments' is not in the contract; T5: endpoint 'POST /api/enrollments' is not in the contract; the plan has no frontend task",
+    "wall_s": 102,
+    "tokens": 30873,
+    "cost_usd": 0.0232,
+    "premium_cost_usd": 0.0232,
+    "models": [
+      "nvidia/nemotron-3-super-120b-a12b"
+    ],
+    "attempts": {
+      "plan_and_contract": 1,
+      "backend_build": 1,
+      "frontend_build": 1,
+      "review_and_integrate": 1
+    },
+    "first_pass": false,
+    "required_checks": {
+      "passed": 0,
+      "total": 0
+    },
+    "failed_checks": [],
+    "visual_rounds": null,
+    "visual_defects": 0,
+    "forms_ok": 0,
+    "forms_total": 0,
+    "escalations": 0,
+    "endpoints": 10,
+    "backend_files": 0,
+    "backend_loc": 0,
+    "frontend_files": 0,
+    "frontend_loc": 0,
+    "reverify": {}
+  }
+]

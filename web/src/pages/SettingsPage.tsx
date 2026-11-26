@@ -13,6 +13,7 @@ export default function SettingsPage() {
   const conn = useConnection();
   const [apiBase, setApiBase] = useState(conn.apiBase);
   const [token, setToken] = useState(conn.token);
+  const [modelKey, setModelKey] = useState(conn.modelKey ?? "");
   const [test, setTest] = useState<{ ok: boolean; text: string } | { error: unknown } | null>(null);
   const [testing, setTesting] = useState(false);
   const qc = useQueryClient();
@@ -21,7 +22,7 @@ export default function SettingsPage() {
 
   const save = (e: React.FormEvent) => {
     e.preventDefault();
-    setConnection({ apiBase: apiBase.trim() || "/api/v1", token: token.trim() });
+    setConnection({ apiBase: apiBase.trim() || "/api/v1", token: token.trim(), modelKey: modelKey.trim() });
     void qc.invalidateQueries();
     toast("ok", "Connection settings saved for this browser tab.");
   };
@@ -58,9 +59,15 @@ export default function SettingsPage() {
           </label>
           {looksLikeProviderKey && (
             <p role="alert" className="flex items-start gap-2 rounded-lg border border-rose-400/30 bg-rose-500/5 px-3 py-2 text-sm text-rose-800">
-              <ShieldAlert className="mt-0.5 size-4 shrink-0" /> This looks like a model-provider API key. Provider keys must stay on the server; use the AgentForge platform token instead.
+              <ShieldAlert className="mt-0.5 size-4 shrink-0" /> This looks like a model-provider API key. Put your Nebius key in the field below; this field is for the AgentForge platform token.
             </p>
           )}
+          <label className="block text-sm">
+            <span className="flex items-center gap-1.5 text-muted"><KeyRound className="size-3.5" />Your Nebius API key</span>
+            <input type="password" autoComplete="off" value={modelKey} onChange={(e) => setModelKey(e.target.value)} placeholder="Nebius Token Factory API key"
+              className="mt-1 h-9 w-full rounded-lg border border-line bg-ink-900 px-3 font-mono text-sm text-fg" />
+            <span className="mt-1 block text-xs text-subtle">Builds run on your own Nebius account, so model usage is billed to you. The key stays in this tab's sessionStorage, is sent only when you start a build, and the server keeps it in memory for that build only, never on disk or in logs. Get one at <a className="text-nv-700 hover:underline" href="https://tokenfactory.nebius.com" target="_blank" rel="noreferrer">tokenfactory.nebius.com</a>.</span>
+          </label>
           <div className="flex flex-wrap items-center gap-2">
             <Button type="submit" variant="primary">Save</Button>
             <Button onClick={() => void runTest()} loading={testing} icon={<PlugZap className="size-4" />}>Test connection</Button>

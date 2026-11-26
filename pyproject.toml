@@ -6,6 +6,7 @@ dependencies = ["openai>=1.40", "pydantic>=2.6", "pyyaml>=6", "openapi-spec-vali
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "fastapi", "httpx", "uvicorn", "ruff", "jsonschema", "bandit>=1.7"]
+exec = ["fastapi", "uvicorn"]  # execution service on the execution machine (exec_service/)
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

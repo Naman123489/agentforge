@@ -1,0 +1,30 @@
+# Role -> ordered prompt modules, per version. Modules live in modules/<path>.md and are concatenated as-is.
+# v1 reproduces the prompts as they were before modularisation, byte for byte (tests/test_prompts.py checks this):
+# it is the evaluation baseline. Select with AF_PROMPT_VERSION (default below) or per role: AF_PROMPT_VERSION_BACKEND.
+
+default = "v1"
+# Per-role defaults. backend v2 chosen 2026-11-22 from the eval (data/eval_agents/20261122-010314): no security findings
+# (v1: a real SQL injection), more tests, backend checks passed on all 6 apps. Frontend/planner stay on v1.
+defaults = { backend = "v2" }
+
+[backend.v1]
+modules = ["backend/identity", "backend/stack_rules", "backend/output_format", "backend/contract_change"]
+
+[backend.v2]
+modules = ["backend/identity", "backend/stack_rules", "backend/architecture_v2", "shared/security_baseline",
+           "backend/output_format", "backend/contract_change"]
+
+[frontend.v1]
+modules = ["frontend/identity", "frontend/fixed_stack", "frontend/typescript_pitfalls", "frontend/product_requirements",
+           "frontend/design", "frontend/output_format", "frontend/contract_change"]
+
+[frontend.v2]
+modules = ["frontend/identity", "frontend/fixed_stack", "frontend/typescript_pitfalls", "frontend/product_requirements",
+           "frontend/design", "frontend/quality_v2", "shared/security_baseline", "frontend/output_format",
+           "frontend/contract_change"]
+
+[planner.v1]
+modules = ["planner/identity", "planner/plan_fields", "planner/openapi_rules"]
+
+[planner.v2]
+modules = ["planner/identity", "planner/plan_fields", "planner/openapi_rules", "planner/self_check_v2"]

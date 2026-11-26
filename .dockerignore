@@ -1,0 +1,17 @@
+# Never send secrets, run data or local environments to the image build.
+.env
+.env.*
+data/
+.venv/
+**/node_modules/
+**/__pycache__/
+.pytest_cache/
+.ruff_cache/
+.git/
+web/
+tests/
+docs/
+scripts/
+extras/
+deploy/spark/
+*.zip

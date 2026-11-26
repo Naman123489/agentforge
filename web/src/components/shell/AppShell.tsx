@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router";
-import { Activity, BookOpen, FolderKanban, Gauge, Menu, Plus, Settings, X, type LucideIcon } from "lucide-react";
+import { Activity, BookOpen, Bot, Boxes, Cpu, Database, FolderKanban, Gauge, ListChecks, Menu, Plug, Plus, Settings, ShieldCheck, X, type LucideIcon } from "lucide-react";
 import { DEMO_MODE } from "../../api/config";
 import { useCurrentRun } from "../../state/currentRun";
+import { useModeState } from "../../state/mode";
+import { ContextStrip, ModeSwitch } from "../local/ModeChrome";
 import { Logo } from "../brand/Logo";
 import { ConnectionStatus } from "./TopBar";
 
@@ -10,10 +12,24 @@ interface NavItem { to: string; label: string; icon: LucideIcon; match: (path: s
 
 function useNav(): NavItem[] {
   const current = useCurrentRun();
+  const { mode } = useModeState();
+  if (mode === "local") {
+    return [
+      { to: "/local/workspace", label: "Agent workspace", icon: Bot, match: (p) => p === "/local/workspace" },
+      { to: "/local/models", label: "Local models", icon: Cpu, match: (p) => p === "/local/models" },
+      { to: "/insights?tab=docs", label: "Documentation", icon: BookOpen, match: (p, s) => p === "/insights" && s.includes("tab=docs") },
+      { to: "/settings", label: "Settings", icon: Settings, match: (p) => p === "/settings" },
+    ];
+  }
   return [
     { to: "/runs", label: "Projects", icon: FolderKanban, match: (p) => p === "/runs" },
     { to: current ? `/runs/${encodeURIComponent(current)}` : "/observer", label: "Live observer", icon: Activity,
       match: (p) => p.startsWith("/runs/") || p === "/observer" },
+    { to: "/tasks", label: "Tasks", icon: ListChecks, match: (p) => p === "/tasks" },
+    { to: "/security", label: "Security", icon: ShieldCheck, match: (p) => p === "/security" },
+    { to: "/databases", label: "Databases", icon: Database, match: (p) => p === "/databases" },
+    { to: "/mcp", label: "MCP connectors", icon: Plug, match: (p) => p === "/mcp" },
+    { to: "/model-config", label: "Models & prompts", icon: Boxes, match: (p) => p === "/model-config" },
     { to: "/insights", label: "Platform insights", icon: Gauge, match: (p, s) => p === "/insights" && !s.includes("tab=docs") },
     { to: "/insights?tab=docs", label: "Documentation", icon: BookOpen, match: (p, s) => p === "/insights" && s.includes("tab=docs") },
     { to: "/settings", label: "Settings", icon: Settings, match: (p) => p === "/settings" },
@@ -23,14 +39,16 @@ function useNav(): NavItem[] {
 function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const { pathname, search } = useLocation();
   const nav = useNav();
+  const { mode } = useModeState();
   return (
     <div className="flex h-full flex-col gap-6 p-4">
       <Logo className="px-1.5 pt-1" />
-      <NavLink to="/new" onClick={onNavigate}
+      <ModeSwitch onNavigate={onNavigate} />
+      <NavLink to={mode === "local" ? "/local/workspace" : "/new"} onClick={onNavigate}
         className={({ isActive }) => `flex h-10 items-center gap-2 rounded-full px-4 text-sm font-medium transition ${isActive
           ? "bg-fg text-white shadow-[0_10px_24px_-12px_rgb(17_19_24/0.55)]"
           : "border border-line-strong bg-white/80 text-fg hover:border-nv-500/50"}`}>
-        <Plus className="size-4" aria-hidden /> New project
+        <Plus className="size-4" aria-hidden /> {mode === "local" ? "Local agent" : "New project"}
       </NavLink>
       <nav aria-label="Workspace" className="flex flex-col gap-0.5">
         {nav.map((n) => {
@@ -87,6 +105,7 @@ export function AppShell() {
           </div>
         )}
         <main id="main" className="min-w-0 flex-1 overflow-y-auto">
+          <ContextStrip />
           <Outlet />
         </main>
       </div>

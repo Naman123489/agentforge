@@ -31,6 +31,7 @@ tags:
   - name: Usage
   - name: Preview
   - name: Deployments
+  - name: Local
 paths:
   /health:
     get:
@@ -428,6 +429,612 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/DeploymentStatus'}
         '404': {$ref: '#/components/responses/NotFound'}
+  # ---- Local mode (docs/LOCAL_MODE.md). Disabled unless AF_LOCAL_MODE=1; 403 local_mode_disabled otherwise.
+  # These routes never read X-Model-Api-Key and never call cloud models: a down local model or execution
+  # machine gives 503 model_unavailable / exec_unreachable, never a cloud fallback.
+  /local/status:
+    get:
+      tags: [Local]
+      operationId: getLocalStatus
+      summary: Whether local mode is enabled, and the state of the execution machine
+      responses:
+        '200': {description: Local mode status, content: {application/json: {schema: {$ref: '#/components/schemas/LocalStatus'}}}}
+  /local/endpoints:
+    get:
+      tags: [Local]
+      operationId: listLocalEndpoints
+      summary: Registered inference endpoints and their last discovery result
+      responses:
+        '200': {description: Endpoints, content: {application/json: {schema: {type: object, required: [endpoints], properties: {endpoints: {type: array, items: {$ref: '#/components/schemas/LocalEndpoint'}}}}}}}
+    post:
+      tags: [Local]
+      operationId: addLocalEndpoint
+      summary: Register an inference server (private addresses only unless trusted_remote) and probe it
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [url]
+              additionalProperties: false
+              properties:
+                url: {type: string}
+                name: {type: string}
+                api_key_env: {type: string, description: Name of an environment variable on the server, never the key itself}
+                trusted_remote: {type: boolean, default: false}
+                extra_body: {type: object, description: 'Merged into every request, e.g. {"chat_template_kwargs": {"enable_thinking": false}}'}
+      responses:
+        '201': {description: Endpoint after probing, content: {application/json: {schema: {$ref: '#/components/schemas/LocalEndpoint'}}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+  /local/endpoints/{endpointId}:
+    parameters: [{in: path, name: endpointId, required: true, schema: {type: string}}]
+    patch:
+      tags: [Local]
+      operationId: updateLocalEndpoint
+      summary: Change the request options (extra_body) of an endpoint
+      requestBody: {required: true, content: {application/json: {schema: {type: object, properties: {extra_body: {type: object}}}}}}
+      responses:
+        '200': {description: Updated endpoint, content: {application/json: {schema: {$ref: '#/components/schemas/LocalEndpoint'}}}}
+        '404': {$ref: '#/components/responses/NotFound'}
+    delete:
+      tags: [Local]
+      operationId: removeLocalEndpoint
+      summary: Remove an endpoint and its cached discovery data
+      responses:
+        '200': {description: Removed}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /local/endpoints/{endpointId}/refresh:
+    parameters: [{in: path, name: endpointId, required: true, schema: {type: string}}]
+    post:
+      tags: [Local]
+      operationId: refreshLocalEndpoint
+      summary: Re-probe one endpoint
+      responses:
+        '200': {description: Endpoint, content: {application/json: {schema: {$ref: '#/components/schemas/LocalEndpoint'}}}}
+  /local/discover:
+    post:
+      tags: [Local]
+      operationId: discoverLocal
+      summary: Register SPARK_HOST / AGENTFORGE_LOCAL_ENDPOINTS endpoints, scan local ports if none, probe all
+      responses:
+        '200': {description: Endpoints and models}
+  /local/models:
+    get:
+      tags: [Local]
+      operationId: listLocalModels
+      summary: Discovered models with tri-state capabilities (yes | no | unknown) and their source
+      responses:
+        '200': {description: Models, content: {application/json: {schema: {type: object, required: [models], properties: {models: {type: array, items: {$ref: '#/components/schemas/LocalModel'}}}}}}}
+  /local/models/probe:
+    post:
+      tags: [Local]
+      operationId: probeLocalModel
+      summary: Measure tool calling, streaming and JSON output with small real requests
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [model_key], properties: {model_key: {type: string}}}}}}
+      responses:
+        '200': {description: Updated model and probe report}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /local/skills:
+    get:
+      tags: [Local]
+      operationId: listSkills
+      summary: Model-independent skills the local agent can use
+      responses:
+        '200': {description: Skills}
+  /local/workspaces:
+    get:
+      tags: [Local]
+      operationId: listLocalWorkspaces
+      summary: Project workspaces on the execution machine
+      responses:
+        '200': {description: Workspaces}
+        '503': {description: Execution machine unreachable (exec_unreachable)}
+    post:
+      tags: [Local]
+      operationId: createLocalWorkspace
+      summary: Create a workspace (git-initialised) on the execution machine
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [name], properties: {name: {type: string, pattern: '^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$'}}}}}}
+      responses:
+        '201': {description: Created}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /local/workspaces/{workspace}/tree:
+    parameters: [{in: path, name: workspace, required: true, schema: {type: string}}]
+    get:
+      tags: [Local]
+      operationId: getLocalTree
+      summary: File tree of a workspace (paths are workspace-relative)
+      responses:
+        '200': {description: Entries}
+  /local/workspaces/{workspace}/file:
+    parameters: [{in: path, name: workspace, required: true, schema: {type: string}}]
+    get:
+      tags: [Local]
+      operationId: getLocalFile
+      summary: Read a file in a workspace
+      parameters: [{in: query, name: path, required: true, schema: {type: string}}]
+      responses:
+        '200': {description: File content}
+        '403': {description: Path outside the workspace (path_outside_workspace)}
+  /local/workspaces/{workspace}/processes:
+    parameters: [{in: path, name: workspace, required: true, schema: {type: string}}]
+    get:
+      tags: [Local]
+      operationId: listLocalProcesses
+      summary: Background processes (dev servers) the agent started in this workspace
+      responses:
+        '200': {description: Processes}
+  /local/sessions:
+    get:
+      tags: [Local]
+      operationId: listLocalSessions
+      summary: Local agent sessions (stored only under AGENTFORGE_LOCAL_ROOT)
+      responses:
+        '200': {description: Sessions, content: {application/json: {schema: {type: object, properties: {items: {type: array, items: {$ref: '#/components/schemas/LocalSession'}}}}}}}
+    post:
+      tags: [Local]
+      operationId: createLocalSession
+      summary: Start an autonomous agent session in a workspace with a local model
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [workspace, model_key, goal]
+              additionalProperties: false
+              properties:
+                workspace: {type: string}
+                model_key: {type: string, description: '<endpoint id>::<model id> from /local/models'}
+                goal: {type: string, minLength: 3, maxLength: 20000}
+                skills: {type: array, items: {type: string}}
+                limits:
+                  type: object
+                  additionalProperties: false
+                  properties:
+                    max_iterations: {type: integer, minimum: 1, maximum: 200}
+                    wall_timeout_s: {type: number}
+                    tool_timeout_s: {type: number}
+                    max_reply_tokens: {type: integer}
+                    verify_command: {type: string, description: The task is "completed" only if this exits 0}
+      responses:
+        '202': {description: Session started, content: {application/json: {schema: {$ref: '#/components/schemas/LocalSession'}}}}
+        '403': {description: Model not allowed (model_not_allowed) or local mode disabled}
+        '404': {description: Unknown model or workspace}
+        '503': {description: Local model or execution machine unavailable; there is no cloud fallback}
+  /local/sessions/{sessionId}:
+    parameters: [{in: path, name: sessionId, required: true, schema: {type: string}}]
+    get:
+      tags: [Local]
+      operationId: getLocalSession
+      summary: Session state, turns and outcomes
+      responses:
+        '200': {description: Session, content: {application/json: {schema: {$ref: '#/components/schemas/LocalSession'}}}}
+        '404': {$ref: '#/components/responses/NotFound'}
+    delete:
+      tags: [Local]
+      operationId: cancelLocalSession
+      summary: Cancel the running turn (kills its command and the dev servers it started)
+      responses:
+        '202': {description: Cancellation requested}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /local/sessions/{sessionId}/messages:
+    parameters: [{in: path, name: sessionId, required: true, schema: {type: string}}]
+    post:
+      tags: [Local]
+      operationId: messageLocalSession
+      summary: Follow-up instruction in the same session
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [text], properties: {text: {type: string}}}}}}
+      responses:
+        '202': {description: Turn started}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /local/sessions/{sessionId}/approvals:
+    parameters: [{in: path, name: sessionId, required: true, schema: {type: string}}]
+    post:
+      tags: [Local]
+      operationId: decideLocalApproval
+      summary: Approve or deny the session's pending protected action (one action, once)
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [approval_id, decision], properties: {approval_id: {type: string}, decision: {type: string, enum: [approve, deny]}}}}}}
+      responses:
+        '200': {description: Decision recorded}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /local/sessions/{sessionId}/events:
+    parameters: [{in: path, name: sessionId, required: true, schema: {type: string}}]
+    get:
+      tags: [Local]
+      operationId: streamLocalSessionEvents
+      summary: Session trace as Server-Sent Events (history first; supports Last-Event-ID)
+      responses:
+        '200': {description: Event stream, content: {text/event-stream: {schema: {type: string}}}}
+  # ---- added 2026-11: Security, model configuration, databases, general tasks, MCP (docs/UPGRADES_PLAN.md) ----
+  /security/kb:
+    get:
+      tags: [Security]
+      operationId: getSecurityKnowledgeBase
+      summary: Threat categories with CWE/OWASP mapping
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object}}}}
+  /security/overview:
+    get:
+      tags: [Security]
+      operationId: getSecurityOverview
+      summary: Every scanned run with counts and release-gate state
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object}}}}
+  /runs/{runId}/security:
+    parameters: [{in: path, name: runId, required: true, schema: {type: string, minLength: 1}}]
+    get:
+      tags: [Security]
+      operationId: getRunSecurity
+      summary: Latest security report and release gate of a run
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object}}}}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /runs/{runId}/security/scan:
+    parameters: [{in: path, name: runId, required: true, schema: {type: string, minLength: 1}}]
+    post:
+      tags: [Security]
+      operationId: scanRunSecurity
+      summary: Re-scan a finished run and verify earlier findings
+      requestBody: {required: true, content: {application/json: {schema: {type: object}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object}}}}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /runs/{runId}/security/findings/{findingId}/accept:
+    parameters: [{in: path, name: runId, required: true, schema: {type: string, minLength: 1}}, {in: path, name: findingId, required: true, schema: {type: string, minLength: 1}}]
+    post:
+      tags: [Security]
+      operationId: acceptSecurityRisk
+      summary: Record a documented risk acceptance
+      requestBody: {required: true, content: {application/json: {schema: {type: object}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object}}}}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /runs/{runId}/security/findings/{findingId}/false-positive:
+    parameters: [{in: path, name: runId, required: true, schema: {type: string, minLength: 1}}, {in: path, name: findingId, required: true, schema: {type: string, minLength: 1}}]
+    post:
+      tags: [Security]
+      operationId: markFalsePositive
+      summary: Mark a non-critical finding as a false positive (with reason)
+      requestBody: {required: true, content: {application/json: {schema: {type: object}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object}}}}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /models/routing:
+    get:
+      tags: [Models]
+      operationId: getModelRouting
+      summary: Slots, task-type routing and prompt versions
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object}}}}
+    put:
+      tags: [Models]
+      operationId: setModelRouting
+      summary: Preferred slot per task type (configured slots only) and prompt version per role
+      requestBody: {required: true, content: {application/json: {schema: {type: object}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object}}}}
+  /models/performance:
+    get:
+      tags: [Models]
+      operationId: getModelPerformance
+      summary: Per-model and per-agent calls, failures, latency, tokens and cost
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object}}}}
+  /db/adapters:
+    get:
+      tags: [Databases]
+      operationId: listDatabaseAdapters
+      summary: Database adapters (available and planned)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object}}}}
+  /db/recommend:
+    post:
+      tags: [Databases]
+      operationId: recommendDatabase
+      summary: Rules-based database recommendation for requirements
+      requestBody: {required: true, content: {application/json: {schema: {type: object}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object}}}}
+  /db/design:
+    post:
+      tags: [Databases]
+      operationId: designDatabase
+      summary: Schema + migration (with RLS) from a run's API contract
+      requestBody: {required: true, content: {application/json: {schema: {type: object}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object}}}}
+  /db/connections:
+    get:
+      tags: [Databases]
+      operationId: listDatabaseConnections
+      summary: Connections (credentials are never returned)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object}}}}
+    post:
+      tags: [Databases]
+      operationId: createDatabaseConnection
+      summary: Add a connection; the credential is write-only
+      requestBody: {required: true, content: {application/json: {schema: {type: object}}}}
+      responses:
+        '201': {description: Created, content: {application/json: {schema: {type: object}}}}
+  /db/connections/{connectionId}:
+    parameters: [{in: path, name: connectionId, required: true, schema: {type: string, minLength: 1}}]
+    patch:
+      tags: [Databases]
+      operationId: updateDatabaseConnection
+      summary: Rename, change environment or replace the credential
+      requestBody: {required: true, content: {application/json: {schema: {type: object}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object}}}}
+        '404': {$ref: '#/components/responses/NotFound'}
+    delete:
+      tags: [Databases]
+      operationId: deleteDatabaseConnection
+      summary: Remove a connection and its stored credential
+      responses:
+        '204': {description: Removed}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /db/connections/{connectionId}/test:
+    parameters: [{in: path, name: connectionId, required: true, schema: {type: string, minLength: 1}}]
+    post:
+      tags: [Databases]
+      operationId: testDatabaseConnection
+      summary: Connection test
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object}}}}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /db/connections/{connectionId}/schema:
+    parameters: [{in: path, name: connectionId, required: true, schema: {type: string, minLength: 1}}]
+    get:
+      tags: [Databases]
+      operationId: inspectDatabase
+      summary: Tables, columns, relations, indexes, RLS, policies and extras
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object}}}}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /db/connections/{connectionId}/query:
+    parameters: [{in: path, name: connectionId, required: true, schema: {type: string, minLength: 1}}]
+    post:
+      tags: [Databases]
+      operationId: queryDatabase
+      summary: Read-only SQL
+      requestBody: {required: true, content: {application/json: {schema: {type: object}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object}}}}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /db/connections/{connectionId}/migrations:
+    parameters: [{in: path, name: connectionId, required: true, schema: {type: string, minLength: 1}}]
+    get:
+      tags: [Databases]
+      operationId: listMigrations
+      summary: Local and remote migration history
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object}}}}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /db/connections/{connectionId}/migrations/plan:
+    parameters: [{in: path, name: connectionId, required: true, schema: {type: string, minLength: 1}}]
+    post:
+      tags: [Databases]
+      operationId: planMigration
+      summary: Analyse a migration (destructive statements, RLS lint)
+      requestBody: {required: true, content: {application/json: {schema: {type: object}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object}}}}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /db/connections/{connectionId}/migrations/apply:
+    parameters: [{in: path, name: connectionId, required: true, schema: {type: string, minLength: 1}}]
+    post:
+      tags: [Databases]
+      operationId: applyMigration
+      summary: Apply and record a migration; destructive ones need the plan's confirm_token
+      requestBody: {required: true, content: {application/json: {schema: {type: object}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object}}}}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /db/connections/{connectionId}/types:
+    parameters: [{in: path, name: connectionId, required: true, schema: {type: string, minLength: 1}}]
+    get:
+      tags: [Databases]
+      operationId: generateDatabaseTypes
+      summary: TypeScript types from the live schema
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object}}}}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /db/connections/{connectionId}/verify:
+    parameters: [{in: path, name: connectionId, required: true, schema: {type: string, minLength: 1}}]
+    post:
+      tags: [Databases]
+      operationId: verifyDatabaseCrud
+      summary: CRUD verification on a temporary table (authorize_write required)
+      requestBody: {required: true, content: {application/json: {schema: {type: object}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object}}}}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /tasks/classify:
+    post:
+      tags: [Tasks]
+      operationId: classifyTask
+      summary: Classify and decompose a request without running it
+      requestBody: {required: true, content: {application/json: {schema: {type: object}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object}}}}
+  /tasks:
+    post:
+      tags: [Tasks]
+      operationId: createTask
+      summary: Start a general task (accepts X-Model-Api-Key)
+      requestBody: {required: true, content: {application/json: {schema: {type: object}}}}
+      responses:
+        '202': {description: Accepted, content: {application/json: {schema: {type: object}}}}
+    get:
+      tags: [Tasks]
+      operationId: listTasks
+      summary: Recent tasks
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object}}}}
+  /tasks/{taskId}:
+    parameters: [{in: path, name: taskId, required: true, schema: {type: string, minLength: 1}}]
+    get:
+      tags: [Tasks]
+      operationId: getTask
+      summary: Task detail with steps, pending approvals and files
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object}}}}
+        '404': {$ref: '#/components/responses/NotFound'}
+    delete:
+      tags: [Tasks]
+      operationId: cancelTask
+      summary: Cancel a running task
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object}}}}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /tasks/{taskId}/approvals/{approvalId}:
+    parameters: [{in: path, name: taskId, required: true, schema: {type: string, minLength: 1}}, {in: path, name: approvalId, required: true, schema: {type: string, minLength: 1}}]
+    post:
+      tags: [Tasks]
+      operationId: decideTaskApproval
+      summary: Approve or deny a pending tool call
+      requestBody: {required: true, content: {application/json: {schema: {type: object}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object}}}}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /tasks/{taskId}/timeline:
+    parameters: [{in: path, name: taskId, required: true, schema: {type: string, minLength: 1}}]
+    get:
+      tags: [Tasks]
+      operationId: getTaskTimeline
+      summary: Execution events as JSON (polling)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object}}}}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /tasks/{taskId}/events:
+    parameters: [{in: path, name: taskId, required: true, schema: {type: string, minLength: 1}}]
+    get:
+      tags: [Tasks]
+      operationId: streamTaskEvents
+      summary: Execution events as Server-Sent Events
+      responses:
+        '200': {description: Event stream, content: {text/event-stream: {schema: {type: string}}}}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /tasks/{taskId}/files/content:
+    parameters: [{in: path, name: taskId, required: true, schema: {type: string, minLength: 1}}]
+    get:
+      tags: [Tasks]
+      operationId: getTaskFile
+      summary: A result file of the task
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object}}}}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /mcp/catalog:
+    get:
+      tags: [MCP]
+      operationId: listMcpCatalog
+      summary: Built-in connectors (preconfigured, not authorised)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object}}}}
+  /mcp/catalog/{key}/install:
+    parameters: [{in: path, name: key, required: true, schema: {type: string, minLength: 1}}]
+    post:
+      tags: [MCP]
+      operationId: installMcpConnector
+      summary: Add a built-in connector with the user's credential
+      requestBody: {required: true, content: {application/json: {schema: {type: object}}}}
+      responses:
+        '201': {description: Created, content: {application/json: {schema: {type: object}}}}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /mcp/servers:
+    get:
+      tags: [MCP]
+      operationId: listMcpServers
+      summary: Configured MCP servers with tools and permissions
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object}}}}
+    post:
+      tags: [MCP]
+      operationId: addMcpServer
+      summary: Add a custom MCP server (stdio or streamable HTTP)
+      requestBody: {required: true, content: {application/json: {schema: {type: object}}}}
+      responses:
+        '201': {description: Created, content: {application/json: {schema: {type: object}}}}
+  /mcp/servers/{serverId}:
+    parameters: [{in: path, name: serverId, required: true, schema: {type: string, minLength: 1}}]
+    get:
+      tags: [MCP]
+      operationId: getMcpServer
+      summary: One MCP server
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object}}}}
+        '404': {$ref: '#/components/responses/NotFound'}
+    patch:
+      tags: [MCP]
+      operationId: updateMcpServer
+      summary: Update, enable/disable or replace the credential
+      requestBody: {required: true, content: {application/json: {schema: {type: object}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object}}}}
+        '404': {$ref: '#/components/responses/NotFound'}
+    delete:
+      tags: [MCP]
+      operationId: removeMcpServer
+      summary: Remove a server and its credential
+      responses:
+        '204': {description: Removed}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /mcp/servers/{serverId}/connect:
+    parameters: [{in: path, name: serverId, required: true, schema: {type: string, minLength: 1}}]
+    post:
+      tags: [MCP]
+      operationId: connectMcpServer
+      summary: Connect, discover tools and test
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object}}}}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /mcp/servers/{serverId}/health:
+    parameters: [{in: path, name: serverId, required: true, schema: {type: string, minLength: 1}}]
+    post:
+      tags: [MCP]
+      operationId: checkMcpServer
+      summary: Health check (ping)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object}}}}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /mcp/servers/{serverId}/disconnect:
+    parameters: [{in: path, name: serverId, required: true, schema: {type: string, minLength: 1}}]
+    post:
+      tags: [MCP]
+      operationId: disconnectMcpServer
+      summary: Close the connection
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object}}}}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /mcp/servers/{serverId}/tools/{tool}/permission:
+    parameters: [{in: path, name: serverId, required: true, schema: {type: string, minLength: 1}}, {in: path, name: tool, required: true, schema: {type: string, minLength: 1}}]
+    put:
+      tags: [MCP]
+      operationId: setMcpToolPermission
+      summary: allow | ask | deny (sensitive tools cannot be allow)
+      requestBody: {required: true, content: {application/json: {schema: {type: object}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object}}}}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /mcp/servers/{serverId}/tools/{tool}/call:
+    parameters: [{in: path, name: serverId, required: true, schema: {type: string, minLength: 1}}, {in: path, name: tool, required: true, schema: {type: string, minLength: 1}}]
+    post:
+      tags: [MCP]
+      operationId: callMcpTool
+      summary: A user-initiated tool call (ask tools need confirm=true)
+      requestBody: {required: true, content: {application/json: {schema: {type: object}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object}}}}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /mcp/logs:
+    get:
+      tags: [MCP]
+      operationId: listMcpLogs
+      summary: MCP execution log (arguments redacted)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object}}}}
 components:
   securitySchemes:
     bearerAuth:
@@ -481,6 +1088,60 @@ components:
         application/json:
           schema: {$ref: '#/components/schemas/ErrorResponse'}
   schemas:
+    Capability:
+      type: object
+      required: [value, source]
+      properties:
+        value: {type: string, enum: ['yes', 'no', unknown]}
+        source: {type: string, description: 'declared_by_server..., server_api..., probe:<timestamp>, or not_declared'}
+    LocalStatus:
+      type: object
+      required: [enabled]
+      properties:
+        enabled: {type: boolean}
+        disabled_reason: {type: [string, 'null']}
+        exec: {type: [object, 'null'], description: 'url, reachable, machine, os, tools, error'}
+        endpoints: {type: integer}
+        models: {type: integer}
+    LocalEndpoint:
+      type: object
+      required: [id, url, status]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        url: {type: string}
+        kind: {type: [string, 'null'], enum: [nim, vllm, ollama, openai, null]}
+        status: {type: string, enum: [up, down, error, unknown]}
+        version: {type: [string, 'null']}
+        error: {type: [string, 'null']}
+        model_count: {type: integer}
+        extra_body: {type: object}
+    LocalModel:
+      type: object
+      required: [key, id, allowed]
+      properties:
+        key: {type: string}
+        id: {type: string}
+        server_kind: {type: string}
+        context_window: {type: [integer, 'null']}
+        tool_calling: {$ref: '#/components/schemas/Capability'}
+        streaming: {$ref: '#/components/schemas/Capability'}
+        json_schema: {$ref: '#/components/schemas/Capability'}
+        allowed: {type: boolean}
+        blocked_reason: {type: [string, 'null']}
+        benchmarks: {type: array, description: Empty unless a real benchmark run recorded results}
+    LocalSession:
+      type: object
+      required: [id, mode, workspace, model_id, status]
+      properties:
+        id: {type: string}
+        mode: {type: string, const: local}
+        workspace: {type: string}
+        model_id: {type: string}
+        machine: {type: object}
+        status: {type: string, enum: [idle, starting, running, waiting_approval, completed, done_unverified, failed, blocked, incomplete, cancelled]}
+        turns: {type: array, items: {type: object}}
+        pending_approval: {type: [object, 'null']}
     HealthResponse:
       type: object
       required: [status, version]
@@ -535,7 +1196,7 @@ components:
       enum: [pending, running, passed, failed, rolled_back, skipped, stopped]
     AgentRole:
       type: string
-      enum: [planner, backend, frontend, reviewer, deploy]
+      enum: [planner, backend, frontend, reviewer, deploy, security]
     RunDetail:
       type: object
       required: [id, status, prompt, created_at, stages, usage]

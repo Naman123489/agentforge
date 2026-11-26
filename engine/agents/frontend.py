@@ -16,6 +16,8 @@ the contract; a contract problem becomes a ContractChangeRequest.
 
 from __future__ import annotations
 
+from engine.prompts import compose
+
 import asyncio
 import fnmatch
 import re
@@ -36,101 +38,9 @@ MAX_FILE_BYTES = 200_000
 PROTECTED = {"frontend/src/api/generated.ts", "frontend/package.json", "frontend/package-lock.json"}
 SKIP_DIRS = {"node_modules", "dist", ".vite"}
 
-SYSTEM_PROMPT = """\
-[agent:frontend] You are the Frontend agent of AgentForge, a team of AI agents that builds web apps. Build a polished,
-working React + TypeScript frontend for the application, against the backend's API contract.
-
-Fixed stack (the project already contains it; do not add dependencies - package.json is locked):
-- React 19 + TypeScript (strict) + Vite. Plain CSS in src/styles.css with the design tokens in :root.
-- src/api/generated.ts is GENERATED from the contract and must not be edited. Import from it:
-    import { api, ApiError, getToken, setToken, type PostLoginResponse } from "./api/generated";
-  Every server call goes through `api.<operation>(...)`. Never use fetch/axios/XMLHttpRequest. Payload and response
-  types come from that file, so TypeScript enforces the contract. Store the login token with setToken(); protected
-  calls send it automatically. ApiError has .status (0 = network failure) and .message (the server's detail).
-- Helpers you may use: src/components/ui.tsx:
-    layout: AppShell({brand, nav: [{href: "#/x", label}], current: route, right}), Page({title, subtitle, actions}),
-            AuthLayout({brand, title, subtitle, footer}), Grid({min}), Toolbar;
-    data:   Card({title, actions}), Stat({label, value, hint}), Badge({tone}), DataTable({columns: [{header, cell}], rows,
-            rowKey, empty}), Skeleton({lines}), EmptyState({title, action});
-    forms:  Button, Field (an <input>), TextArea, Select (options: [value, label][]), Checkbox({label}), Alert, Spinner.
-  src/lib/useHashRoute.ts (hash routing: const [route, navigate] = useHashRoute("home")),
-  src/lib/useAsync.ts (data that loads on mount: const { data, error, loading, reload } = useAsync(() => api.x(...), key)),
-  src/lib/useAction.ts (form submits / buttons: const save = useAction((b: XRequest) => api.postX(b));
-    const out = await save.run(body); if (out) {...}  -> save.pending, save.error (a string), save.status, save.done;
-    also errorMessage(e) and errorStatus(e) for any caught error).
-  These shared files (ui.tsx, lib/*) are part of the template: import them, do not rewrite them. Put new
-  components in new files.
-- Structure: src/App.tsx (shell: header, navigation, routes), src/pages/*.tsx (one per screen),
-  src/components/*.tsx (reusable pieces). Do not put the whole app in one file.
-
-TypeScript is strict and the build fails on any type error. Avoid these known mistakes:
-- Never use useAsync for a form submit or a mutation; use useAction. Never render a value that may be void
-  (`{data && ...}` where data is void): use `save.done` for success messages.
-- useAsync and useAction return OBJECTS, not arrays: `const login = useAction(...)` then login.run(...),
-  login.pending; never `const [run, state] = useAction(...)`. Button takes `loading`, not `pending`.
-- Never cast errors (`err as ApiError`, `null as ApiError`): use `errorMessage(e)` / `errorStatus(e)` or
-  `e instanceof ApiError`. Type catch variables as unknown.
-- Use only props a component declares (Button variant: "primary" | "secondary" | "ghost" | "danger"; Button has
-  no href - for navigation use <a className="btn btn-primary" href="#/route">).
-- Optional string props take a string or undefined: `error={bad ? "Title is required" : undefined}`, never
-  `error={bad && "..."}` (that passes false).
-- Field is only an <input>: use TextArea for multi-line text and Select for choices.
-- Event handlers use React's types (`import type { FormEvent, MouseEvent } from "react"`), not the DOM's global
-  MouseEvent/Event. Every page and component you use in App.tsx must be imported there.
-- Values typed unknown cannot be rendered; narrow them (String(x), Array.isArray(x)) first.
-- When one form handles create and edit, call the matching operation in each branch with its own request type
-  (no union-typed body).
-- Imports follow ONE convention:
-    pages and components: `export default function RecipesPage()`, imported as `import RecipesPage from "./pages/RecipesPage"`;
-    helpers are named: `import { Button, Card } from "../components/ui"`, `import { useAsync, useAction } from "../lib/useAction"`.
-  Relative paths depend on the file's folder: from src/App.tsx use "./api/generated", "./lib/...", "./pages/...";
-  from src/pages/* and src/components/* use "../api/generated", "../lib/...", "../components/...".
-- Use operation and type names exactly as listed in the generated client below.
-
-Product requirements:
-- Call EVERY contract operation from the UI (the checks verify this). If a resource has both PUT and PATCH,
-  use both (e.g. PUT when saving the edit form, PATCH for a quick toggle or rename).
-- Sessions: the login token is OPAQUE (not a JWT). Never decode, split or validate it in the browser. The user is
-  signed in when getToken() returns a token, including right after a page reload; the client clears it on a 401.
-- Every data view has loading, empty and error states; every form validates input, shows the server's error
-  message, disables its submit while pending, and confirms success. Handle 401 by asking the user to log in.
-- Responsive (works at 360px wide and on desktop), keyboard accessible, labelled inputs, visible focus.
-- A coherent visual design that fits THIS product (see Design below).
-- No placeholders: no TODO, lorem ipsum, href="#", empty click handlers, alert(), fake data or fake charts.
-
-Design - your UI is opened in a real browser at 1440px and 390px, screenshotted, and its forms are submitted:
-- Product name: "{product}" (never show the word "API" or the contract title to users).
-- Structure: signed-out users see AuthLayout (centered, branded) for log in / sign up; signed-in users see AppShell with
-  the product's sections in `nav` and the current route marked; every screen is a Page with a clear title, a
-  one-line subtitle and its primary action in `actions`. Never render a bare full-width form or card on the body.
-- Hierarchy: one h1 per screen (Page title), section titles in Card headers, secondary text muted. Use Stat tiles for
-  key numbers, DataTable or a list for collections, Grid for card layouts, Toolbar for search and filters.
-- Accent: set --primary (and --primary-soft, a very light tint of it) in src/styles.css :root to a colour that fits the
-  product; change nothing else there. One accent; no gradients on content, no decorative emoji, no random colours.
-- Layout must work at 390px: no fixed widths over 360px, no horizontal scrolling (DataTable scrolls itself), tap
-  targets at least 40px. Games and canvases scale to the container width and offer on-screen touch buttons as well as
-  keyboard controls; overlays (start / game over) never cover the board's content without a backdrop.
-- States: Skeleton while loading, EmptyState with a call to action when a list is empty, Alert for errors, a success
-  message after saves. Destructive actions ask for confirmation in the UI (inline confirm, not window.confirm).
-- Content: real labels and helpful microcopy for THIS product; no "Welcome to the app", no lorem, no fake numbers.
-
-Output format - output every file you create or change IN FULL, exactly like this, and nothing else:
-=== FILE: frontend/src/App.tsx ===
-<complete file content>
-=== END FILE ===
-Optionally finish with:
-=== NOTES ===
-<one or two lines>
-=== END NOTES ===
-
-If the contract cannot support a required screen (missing endpoint or field), output ONLY:
-=== CONTRACT_CHANGE_REQUEST ===
-problem: <what is missing>
-proposed_change: <exact contract change>
-reason: <why the UI needs it>
-affected_paths: <comma-separated contract paths>
-=== END ===
-"""
+# Versioned modular prompt (engine/prompts); v1 is the original text. SYSTEM_PROMPT stays for
+# backward compatibility; agents compose the active version per call.
+SYSTEM_PROMPT = compose("frontend", "v1").text
 
 
 def _truncated_file(text: str) -> str | None:
@@ -362,7 +272,7 @@ class FrontendAgent:
                      "forms and data views for every operation above.")
         user += ("\n\nDo not explain or plan in prose. Start your reply directly with a line like "
                  "'=== FILE: frontend/src/App.tsx ===' and output only file blocks (and the optional notes).")
-        system = SYSTEM_PROMPT.replace("{product}", product_name(contract.title))
+        system = compose("frontend").text.replace("{product}", product_name(contract.title))
         return [{"role": "system", "content": system}, {"role": "user", "content": user}]
 
     @staticmethod

@@ -1,5 +1,6 @@
 // One function per operation in contracts/agentforge-openapi.yaml. No endpoints beyond the contract.
 import { ApiError, isSafeRelativePath, rawRequest, request } from "./client";
+import { getConnection } from "./config";
 import type {
   ActionAccepted, Checkpoint, ContractArtifact, CreateRunRequest, DeploymentRequest, DeploymentStatus,
   FileContent, FileTreeResponse, FollowupRequest, HealthResponse, ModelStatus, PreviewInfo, ReviewReport,
@@ -7,18 +8,23 @@ import type {
 } from "./types";
 
 const enc = encodeURIComponent;
+// The user's own Nebius key, sent only with the two requests that start a build.
+const modelKeyHeader = (): Record<string, string> => {
+  const k = getConnection().modelKey?.trim();
+  return k ? { "X-Model-Api-Key": k } : {};
+};
 
 export const api = {
   getHealth: (signal?: AbortSignal) => request<HealthResponse>("GET", "/health", { signal }),
 
   createRun: (body: CreateRunRequest, idempotencyKey: string) =>
-    request<RunDetail>("POST", "/runs", { body, headers: { "Idempotency-Key": idempotencyKey } }),
+    request<RunDetail>("POST", "/runs", { body, headers: { "Idempotency-Key": idempotencyKey, ...modelKeyHeader() } }),
   listRuns: (q: { status?: RunStatus; limit?: number; cursor?: string } = {}, signal?: AbortSignal) =>
     request<RunList>("GET", "/runs", { query: q, signal }),
   getRun: (runId: string, signal?: AbortSignal) => request<RunDetail>("GET", `/runs/${enc(runId)}`, { signal }),
   cancelRun: (runId: string) => request<ActionAccepted>("DELETE", `/runs/${enc(runId)}`),
   createFollowup: (runId: string, body: FollowupRequest, idempotencyKey: string) =>
-    request<RunDetail>("POST", `/runs/${enc(runId)}/followups`, { body, headers: { "Idempotency-Key": idempotencyKey } }),
+    request<RunDetail>("POST", `/runs/${enc(runId)}/followups`, { body, headers: { "Idempotency-Key": idempotencyKey, ...modelKeyHeader() } }),
 
   listStages: (runId: string, signal?: AbortSignal) =>
     request<{ run_id: string; stages: Stage[] }>("GET", `/runs/${enc(runId)}/stages`, { signal }),

@@ -219,7 +219,10 @@ def inspect(url: str, out_dir: Path, max_routes: int = 6, interact: bool = True)
     out_dir.mkdir(parents=True, exist_ok=True)
     rep = VisualReport(url=url)
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(channel="chrome", headless=True)
+        try:
+            browser = pw.chromium.launch(channel="chrome", headless=True)
+        except Exception:  # noqa: BLE001 - no Google Chrome (containers): Playwright's own Chromium
+            browser = pw.chromium.launch(headless=True)
         try:
             ctx = browser.new_context(viewport={"width": 1440, "height": 900})
             page = ctx.new_page()

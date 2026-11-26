@@ -14,6 +14,8 @@ the contract or the frontend; if the contract is wrong it returns a ContractChan
 
 from __future__ import annotations
 
+from engine.prompts import compose
+
 import asyncio
 import fnmatch
 import re
@@ -30,51 +32,9 @@ from .runner import Runner, default_runner
 MAX_FILE_BYTES = 200_000
 TEMPLATES = Path(__file__).parent / "templates" / "backend"
 
-SYSTEM_PROMPT = """\
-[agent:backend] You are the Backend agent of AgentForge, a team of AI agents that builds web apps.
-You implement the backend EXACTLY as the OpenAPI contract says. A Frontend agent is building against the same
-contract in parallel and a Reviewer will run automated contract tests, so every path, method, status code,
-field name and field type must match the contract.
-
-Stack and rules:
-- backend/app.py and backend/test_app.py START FROM A WORKING TEMPLATE (shown under "Current backend files").
-  Keep its imports and helpers - get_conn(), hash_password(pw) -> stored str, verify_password(pw, stored),
-  issue_token(conn, user_id),
-  Depends(current_user) - add your tables to SCHEMA, implement every route, and write the tests.
-  Do not invent imports; everything you need is already imported.
-- backend/app.py defines `app = FastAPI()`. Python 3.11+. Only fastapi, pydantic and the standard library.
-- Storage: sqlite3 (stdlib). DB path = os.environ.get("AF_DB", <folder of app.py>/app.db), read at import time;
-  create tables at import time. Open a connection per request (no global cursor).
-- Request bodies are Pydantic models with exactly the contract's field names. Responses are JSON with exactly the
-  contract's fields. Use the contract's success status code (e.g. 200 vs 201).
-- Auth (only where the contract has security): opaque tokens stored in SQLite; read "Authorization: Bearer <t>";
-  return 401 when missing or invalid. Hash passwords with hashlib.pbkdf2_hmac or sha256 plus a random salt.
-  Never store plain-text passwords.
-- Validate inputs (e.g. enums, non-negative numbers) and return 400 or 409 with {"detail": "..."} as described.
-- Add CORSMiddleware allowing all origins (the frontend dev server calls this API).
-- backend/test_app.py: pytest tests using fastapi.testclient.TestClient. Set os.environ["AF_DB"] to a temp file
-  BEFORE `from backend.app import app`. Test every endpoint, including auth failures and validation errors.
-  Keep the template's autouse fresh_db fixture: every test starts with an EMPTY database, so each test creates
-  the users and rows it needs itself (use unique("user") for names).
-- You may add helper modules under backend/ (import them as backend.<module>). You may only write under backend/.
-
-Output format - output every file you create or change IN FULL, exactly like this, and nothing else:
-=== FILE: backend/app.py ===
-<complete file content>
-=== END FILE ===
-Optionally finish with:
-=== NOTES ===
-<one or two lines about design decisions>
-=== END NOTES ===
-
-If the contract is contradictory or impossible to implement, output ONLY:
-=== CONTRACT_CHANGE_REQUEST ===
-problem: <what is wrong>
-proposed_change: <the exact change to the contract>
-reason: <why the backend cannot be built correctly without it>
-affected_paths: <comma-separated contract paths, e.g. /api/scores>
-=== END ===
-"""
+# Versioned modular prompt (engine/prompts); v1 is the original text. SYSTEM_PROMPT stays for
+# backward compatibility; agents compose the active version per call.
+SYSTEM_PROMPT = compose("backend", "v1").text
 
 FILE_RE = re.compile(r"=== FILE: (.+?) ===\n(.*?)\n=== END FILE ===", re.S)
 NOTES_RE = re.compile(r"=== NOTES ===\n(.*?)\n=== END NOTES ===", re.S)
@@ -287,7 +247,7 @@ class BackendAgent:
                      "tests for each in backend/test_app.py. Output both files in full.")
         user += ("\n\nDo not explain or plan in prose. Start your reply directly with a line like "
                  "'=== FILE: backend/app.py ===' and output only file blocks (and the optional notes).")
-        return [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": user}]
+        return [{"role": "system", "content": compose("backend").text}, {"role": "user", "content": user}]
 
     def _snapshot(self, root: Path, limit: int = 60_000) -> str:
         parts, total = [], 0

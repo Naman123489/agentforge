@@ -38,6 +38,7 @@ from engine.reviewer.rollback import restore
 from engine.reviewer.schemas import CheckResult as ReviewCheck, InternalCheckResult, ReviewReport as ReviewReportModel
 from engine.router import RouterStopped
 from engine.schemas import TaskAssignment
+from engine import security as sec
 
 from .state import RunRecord, now_iso
 
@@ -123,6 +124,10 @@ def deploy_preconditions(rec: RunRecord, target: str) -> None:
         raise DeployRefused("deployment is not configured on this server: " + "; ".join(cap["missing"]))
     if not rec.checkpoints:
         raise DeployRefused("the run has no checkpoint")
+    if os.environ.get("AF_SECURITY_GATE", "1") != "0":  # release gate: unresolved criticals block, unless risk-accepted
+        gate = sec.release_gate(sec.load_report(rec.workspace.parent))
+        if not gate.allowed:
+            raise DeployRefused(f"security release gate: {gate.reason}")
     cp = rec.checkpoints[-1]
     why = deploy_platform.RunCheckpointVerifier(rec).why_not(rec.id, cp["id"], cp["git_tag"])
     if why:
@@ -264,6 +269,10 @@ class Pipeline:
         self.visual_inspect = None  # tests inject a fake; None -> engine.agents.visual.inspect_workspace
         self.source_workspace = source_workspace
         self.on_done = on_done
+        # Security agent: threat model before the build, scan + repair round after approval (AF_SECURITY_AGENT=0 off).
+        self.security_on = os.environ.get("AF_SECURITY_AGENT", "1") != "0"
+        self.security_rounds = int(os.environ.get("AF_SECURITY_REPAIR_ROUNDS", "1"))
+        self.threat_model: sec.ThreatModel | None = None
         # "auto": use engine.agents.frontend if installed; None/False: no frontend stage; or an agent class.
         self.frontend_cls = frontend_agent_factory() if frontend_agent == "auto" else (frontend_agent or None)
 
@@ -358,6 +367,11 @@ class Pipeline:
             rec.emit("agent_message", plan["id"], agent="planner",
                      message="Assumed (open questions): " + "; ".join(arts.plan.open_questions)[:400])
         rec.finish_stage(plan, "passed", "plan and contract validated", checks_passed=1, checks_failed=0)
+        if self.security_on:
+            self.threat_model = sec.SecurityAgent().assess(rec.prompt, c)
+            rec.emit("agent_message", plan["id"], agent="security",
+                     message=f"Threat model: {len(self.threat_model.threats)} threats, "
+                             f"{len(self.threat_model.requirements)} security requirements for the builders")
         git_init(root)
         checkpoint(rec, plan, f"Plan and API contract validated ({len(c.endpoints)} endpoints)", 1)
         self._check_cancel()
@@ -404,6 +418,14 @@ class Pipeline:
                         raise
                     except Exception as e:  # noqa: BLE001 - QA must never fail a verified build
                         rec.emit("agent_message", reviewer["id"], agent="reviewer", message=f"Visual QA stopped: {e}"[:300])
+                if self.security_on:
+                    try:
+                        await self._security(reviewer, backend, frontend, Frontend, c)
+                    except (RouterStopped, asyncio.CancelledError):
+                        raise
+                    except Exception as e:  # noqa: BLE001 - a scanner problem never fails a verified build
+                        rec.emit("agent_message", reviewer["id"], agent="security",
+                                 message=f"Security scan stopped: {e}"[:300])
                 if rec.options.get("enable_preview", True):
                     rec.preview = {"status": "building", "url": None, "health_check_passed": None, "error": None}
                     rec.preview = await asyncio.to_thread(self.preview.start, rec)
@@ -534,7 +556,66 @@ class Pipeline:
     def _instructions(self, owner: str) -> str:
         brief = tasks_brief(self.plan, owner) if getattr(self, "plan", None) else ""
         text = f"Implement the {owner} for: {self.rec.prompt}"
-        return f"{text}\n\nPlanner tasks for the {owner} (from plan.json):\n{brief}" if brief else text
+        text = f"{text}\n\nPlanner tasks for the {owner} (from plan.json):\n{brief}" if brief else text
+        if self.threat_model is not None:  # security-aware building
+            text += ("\n\nSecurity requirements (Security agent threat model; a scanner checks them after the build):\n"
+                     + self.threat_model.brief())
+        return text
+
+    async def _security(self, reviewer: dict, backend: dict, frontend: dict, Frontend, contract) -> None:
+        """Scan the approved build with the Security agent's tools; send open critical/high findings to the builders
+        for up to AF_SECURITY_REPAIR_ROUNDS repair rounds. Each repair must pass the full deterministic review again
+        (else it is rolled back) and is verified by a re-scan. The build verdict itself is never changed here; the
+        release gate (deploy) reads the saved report."""
+        rec = self.rec
+        stage = next((st for st in rec.stages if st["agent"] == "security"), None) or \
+            rec.new_stage("security", "security_scan", [], [reviewer["id"]], self.security_rounds + 1)
+        rec.start_stage(stage, "Security scan: secrets, static analysis, dependencies, config, safe dynamic probes")
+
+        def progress(phase: str, message: str) -> None:
+            rec.emit("stage_progress", stage["id"], name=stage["name"], agent="security", phase=phase,
+                     message=message[:300])
+
+        agent = sec.SecurityAgent(rec.router, on_progress=progress)
+        run_dir = rec.workspace.parent
+        report = await asyncio.to_thread(agent.scan, rec.workspace, target=rec.id, contract=contract,
+                                         previous=sec.load_report(run_dir), threat_model=self.threat_model)
+        sec.save_report(run_dir, report)
+        for n in range(1, self.security_rounds + 1):
+            fixes = sec.SecurityAgent.remediation(report)
+            if not fixes:
+                break
+            rec.emit("agent_message", stage["id"], agent="security",
+                     message=f"Security repair round {n}: {sum(map(len, fixes.values()))} critical/high finding(s) "
+                             "sent to the builders")
+            jobs = []
+            if fixes.get("backend"):
+                jobs.append(self._build_backend(backend, backend["attempt"] + 1, fixes["backend"]))
+            if fixes.get("frontend") and Frontend is not None:
+                jobs.append(self._build_frontend(Frontend, frontend, frontend["attempt"] + 1, fixes["frontend"]))
+            await asyncio.gather(*jobs)
+            review = await asyncio.to_thread(self._review, reviewer, contract, Frontend is not None)
+            if review["verdict"] != "approve":
+                cp = rec.checkpoints[-1]
+                await asyncio.to_thread(rollback_to, rec, cp)
+                rec.emit("agent_message", stage["id"], agent="security",
+                         message=f"Security repair broke a required check; restored the approved build {cp['git_tag']}.")
+                await asyncio.to_thread(self._review, reviewer, contract, Frontend is not None)
+                break
+            checkpoint(rec, reviewer, f"Security repair round {n} approved on executed checks",
+                       sum(ch["passed"] and not ch.get("skipped") for ch in review["checks"]), review)
+            report = await asyncio.to_thread(agent.scan, rec.workspace, target=rec.id, contract=contract,
+                                             previous=report)  # verification scan
+            sec.save_report(run_dir, report)
+        if os.environ.get("AF_SECURITY_TRIAGE", "1") != "0":
+            report = await agent.triage(report, stage["id"])
+        sec.save_report(run_dir, report)
+        gate = sec.release_gate(report)
+        c = report.counts()
+        rec.emit("agent_message", stage["id"], agent="security", message=report.summary()[:400])
+        rec.finish_stage(stage, "passed" if gate.allowed else "failed", f"Release gate: {gate.reason}"[:300],
+                         checks_passed=sum(t.executed for t in report.tools),
+                         checks_failed=c["critical"] + c["high"])
 
     def _review(self, stage: dict, contract, with_frontend: bool = False) -> dict:
         """Evidence over opinion: the AI2 Reviewer re-runs every check itself; the verdict is the check results."""

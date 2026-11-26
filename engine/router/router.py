@@ -53,6 +53,8 @@ class RouterResult:
     latency_s: float
     attempts: int
     trace: list[dict] = field(default_factory=list)
+    # Native tool calls ({"id", "name", "arguments": str JSON}) when the call passed `tools`; empty otherwise.
+    tool_calls: list[dict] = field(default_factory=list)
 
 
 class ModelRouter:
@@ -67,8 +69,11 @@ class ModelRouter:
         on_event: EventSink | None = None,
         sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
         clock: Callable[[], float] = time.monotonic,
+        api_key: str | None = None,
     ):
         self.cfg = cfg
+        # A user's own provider key (bring-your-own-key): held in memory for this router only, never persisted.
+        self._api_key = api_key
         self.client = client  # explicit client (tests, custom transport) is used for every slot
         self._clients: dict[tuple[str, str], Any] = {}
         self.run_id = run_id
@@ -86,7 +91,7 @@ class ModelRouter:
         return cls(RouterConfig.load(config_path), run_id=run_id, on_event=on_event)
 
     def for_run(self, run_id: str, on_event: EventSink | None = None,
-                budget: dict | BaseModel | None = None) -> "ModelRouter":
+                budget: dict | BaseModel | None = None, api_key: str | None = None) -> "ModelRouter":
         """New per-run budget; shares client, model health and account ledger.
 
         budget: the platform contract's RunBudget (max_tokens, max_cost_usd, max_premium_cost_usd). These
@@ -100,7 +105,8 @@ class ModelRouter:
                                              ("max_premium_cost_usd", "premium_cost_limit_usd")) if b.get(src) is not None}
             cfg = cfg.model_copy(update={"budget": cfg.budget.model_copy(update=over)})
         return ModelRouter(cfg, self.client, run_id=run_id, health=self.health, account=self.account,
-                           on_event=on_event or self.on_event, sleep=self._sleep, clock=self._clock)
+                           on_event=on_event or self.on_event, sleep=self._sleep, clock=self._clock,
+                           api_key=api_key or self._api_key)
 
     def stats(self) -> dict:
         return {**self.budget.snapshot(), "health": self.health.snapshot(),
@@ -163,8 +169,12 @@ class ModelRouter:
         task: TaskProfile | None = None,
         task_type: TaskType | str | None = None,
         max_tokens: int | None = None,
+        tools: list[dict] | None = None,
         **task_overrides: Any,
     ) -> RouterResult:
+        """tools: OpenAI-format function tools. The reply may then be tool calls instead of text (no schema allowed)."""
+        if tools and schema is not None:
+            raise ValueError("tools and schema cannot be combined in one call")
         schema_json = schema.model_json_schema() if schema else None
         if task is None:
             task = TaskProfile.for_task(role, task_type, requires_structured_output=schema is not None,
@@ -208,6 +218,8 @@ class ModelRouter:
             attempts += 1
             sc = self.cfg.slot(slot)
             req = self._request(slot, msgs, schema, schema_json, task, max_tokens)
+            if tools:
+                req["tools"] = tools
             await self._emit("model_call_started", sid, slot=slot.value, model_id=sc.model_id, attempt=attempts)
             t0 = self._clock()
             try:
@@ -215,11 +227,12 @@ class ModelRouter:
                                               timeout=sc.timeout_s)
                 latency = self._clock() - t0
                 content, in_tok, out_tok = _extract(resp, req)
+                calls = _tool_calls(resp) if tools else []
                 est = self.account.estimate(slot, in_tok, out_tok)
                 self.account.record(slot, est)  # tokens are spent even if the output is unusable
                 self.budget.record_success(slot, in_tok, out_tok, est, latency)
                 self.health.record_success(slot, latency, out_tok)
-                parsed = _parse(content, schema) if schema else _require_text(content)
+                parsed = _parse(content, schema) if schema else (content if calls else _require_text(content))
             except Exception as exc:  # noqa: BLE001 - every provider failure is classified below
                 latency = self._clock() - t0
                 kind, retry_after = classify_error(exc)
@@ -268,7 +281,7 @@ class ModelRouter:
                 cost_usd=est.cost_usd, price_verified=sc.price_verified,
                 latency_s=round(latency, 3), attempt=attempts, budget=self.budget.snapshot()))
             return RouterResult(content, parsed if schema else None, slot, sc.model_id, in_tok, out_tok,
-                                est.cost_usd, latency, attempts, trace)
+                                est.cost_usd, latency, attempts, trace, calls)
 
         detail = f"{attempts} attempts failed for {task.task_type.value}"
         await self._stop_event(task.stage_id, "max_attempts", detail)
@@ -285,7 +298,7 @@ class ModelRouter:
             return self.client
         key = self.cfg.endpoint(slot)
         if key not in self._clients:
-            self._clients[key] = _make_client(self.cfg, slot)
+            self._clients[key] = _make_client(self.cfg, slot, self._api_key)
         return self._clients[key]
 
     def _budget_output_cap(self, slot: Slot, task: TaskProfile) -> int:
@@ -336,7 +349,10 @@ class ModelRouter:
         ev = {"id": f"evt_{self.run_id}_{self._event_seq:05d}", "run_id": self.run_id, "stage_id": stage_id,
               "type": type_, "timestamp": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
               "data": data}
-        log.info("%s %s", type_, json.dumps(ev, default=str)[:2000])
+        if log.isEnabledFor(logging.DEBUG):
+            log.debug("%s %s", type_, json.dumps(ev, default=str)[:2000])
+        elif type_ in ("model_call_failed", "budget_exhausted", "error", "budget_warning"):
+            log.info("%s %s stage=%s %s", self.run_id, type_, stage_id, str(data.get("error") or data.get("reason") or "")[:200])
         if self.on_event:
             r = self.on_event(ev)
             if inspect.isawaitable(r):
@@ -345,11 +361,11 @@ class ModelRouter:
 
 
 # ---- helpers --------------------------------------------------------------------
-def _make_client(cfg: RouterConfig, slot: Slot = Slot.B):
+def _make_client(cfg: RouterConfig, slot: Slot = Slot.B, api_key: str | None = None):
     from openai import AsyncOpenAI  # imported lazily so tests need no SDK or key
 
     base_url, key_env = cfg.endpoint(slot)
-    key = os.environ.get(key_env)
+    key = api_key or os.environ.get(key_env)
     if not key:
         if cfg.provider.requires_api_key:
             raise RuntimeError(f"set {key_env} (see .env.example)")
@@ -365,6 +381,16 @@ def _extract(resp: Any, req: dict) -> tuple[str, int, int]:
         return content, int(usage.prompt_tokens), int(usage.completion_tokens or 0)
     # provider omitted usage: estimate so budgets still move
     return content, estimate_tokens(req["messages"]), estimate_tokens(content)
+
+
+def _tool_calls(resp: Any) -> list[dict]:
+    out = []
+    for tc in getattr(resp.choices[0].message, "tool_calls", None) or []:
+        fn = getattr(tc, "function", None)
+        if fn is not None and getattr(fn, "name", None):
+            out.append({"id": getattr(tc, "id", None) or f"call_{len(out)}", "name": fn.name,
+                        "arguments": getattr(fn, "arguments", None) or "{}"})
+    return out
 
 
 def _reasoning_tokens(resp: Any) -> int | None:

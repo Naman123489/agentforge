@@ -208,6 +208,29 @@ def normalize_output(out) -> list[str]:
         t.endpoints = [renamed.get(e.strip().split("?")[0].split("#")[0], e.strip().split("?")[0].split("#")[0])
                        for e in t.endpoints]
     fixes += [f"{m} {old}: moved to {new} (its path parameter was missing from the path)" for m, old, new in moves]
+    return fixes + assign_uncovered_endpoints(out.plan, spec)
+
+
+def _words(text: str) -> set[str]:
+    return {w.rstrip("s") for w in re.findall(r"[a-z]+", text.lower()) if len(w) > 2}
+
+
+def assign_uncovered_endpoints(plan, spec: dict[str, Any]) -> list[str]:
+    """Give every contract operation an owning task on each side. Planners often describe an endpoint in a task's
+    prose but leave its `endpoints` list empty (run_4e49b45edadf); the task whose title/description names the
+    path's resource gets it, else that side's last task. Bookkeeping only: the contract is unchanged."""
+    ops = contract_operations(spec)
+    fixes: list[str] = []
+    for side in ("backend", "frontend"):
+        tasks = [t for t in plan.tasks if t.owner == side]
+        if not tasks:
+            continue
+        listed = {e.strip() for t in tasks for e in t.endpoints}
+        for op in sorted(ops - listed):
+            path_words = _words(op.split(" ", 1)[1].replace("api", ""))
+            best = max(reversed(tasks), key=lambda t: len(path_words & _words(f"{t.title} {t.description}")))
+            best.endpoints.append(op)
+            fixes.append(f"{op}: assigned to {side} task {best.task_id} (no {side} task listed it)")
     return fixes
 
 

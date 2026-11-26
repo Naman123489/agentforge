@@ -51,6 +51,7 @@ class RunRecord:
     deployments: list[dict] = field(default_factory=list)  # platform DeploymentStatus, newest last
     visual: dict | None = None  # latest visual QA: defects + screenshot paths (workspace-relative)
     parent_run_id: str | None = None
+    mode: str = "cloud"  # pipeline runs are cloud-mode; local agent sessions are stored elsewhere (engine/storage.py)
     # runtime (not serialised)
     router: Any = None
     events: list[dict] = field(default_factory=list)
@@ -145,7 +146,7 @@ class RunRecord:
         meta = {k: getattr(self, k) for k in ("id", "prompt", "project_name", "budget", "options", "status", "created_at",
                                              "updated_at", "current_stage_id", "latest_checkpoint_id", "error", "stages",
                                              "checkpoints", "review", "preview", "contract_errors", "contract_updated_at",
-                                             "change_requests", "parent_run_id", "deployments", "visual")}
+                                             "change_requests", "parent_run_id", "deployments", "visual", "mode")}
         meta["usage"] = self.usage()
         (self.workspace.parent / "run.json").write_text(json.dumps(meta, indent=1, default=str), encoding="utf-8")
 
@@ -153,7 +154,9 @@ class RunRecord:
     def load(cls, run_dir: Path) -> "RunRecord":
         meta = json.loads((run_dir / "run.json").read_text(encoding="utf-8"))
         usage = meta.pop("usage", None)
-        rec = cls(workspace=run_dir / "project", **meta)
+        rec = cls(workspace=run_dir / "project", **meta)  # run.json written before "mode" existed -> cloud
+        if rec.mode != "cloud":
+            raise ValueError(f"run {rec.id} is a {rec.mode}-mode record; cloud storage only holds cloud runs")
         if rec.status not in TERMINAL:  # the process that ran it is gone; be truthful about it
             rec.status = "failed"
             rec.error = {"error": "server_restarted", "message": "The server restarted while this run was in progress."}

@@ -1,0 +1,614 @@
+[
+  {
+    "app": "todo",
+    "tier": "easy",
+    "run_id": "run_2a7dae973986",
+    "status": "failed",
+    "verified": false,
+    "error": "Reviewer rejected the build after 4 attempts; workspace restored to stage-run_2a7dae973986-plan_and_contract-green.",
+    "wall_s": 535,
+    "tokens": 488474,
+    "cost_usd": 0.2775,
+    "premium_cost_usd": 0.1832,
+    "models": [
+      "nvidia/nemotron-3-super-120b-a12b",
+      "reflection/beam"
+    ],
+    "attempts": {
+      "plan_and_contract": 1,
+      "backend_build": 4,
+      "frontend_build": 4,
+      "review_and_integrate": 4
+    },
+    "first_pass": false,
+    "required_checks": {
+      "passed": 14,
+      "total": 15
+    },
+    "failed_checks": [
+      "frontend: build (vite)"
+    ],
+    "visual_rounds": null,
+    "visual_defects": 0,
+    "forms_ok": 0,
+    "forms_total": 0,
+    "escalations": 17,
+    "endpoints": 6,
+    "backend_files": 0,
+    "backend_loc": 0,
+    "frontend_files": 0,
+    "frontend_loc": 0,
+    "reverify": {}
+  },
+  {
+    "app": "contacts",
+    "tier": "medium",
+    "run_id": "run_3a85ccfd4cd9",
+    "status": "failed",
+    "verified": false,
+    "error": "Reviewer rejected the build after 4 attempts; workspace restored to stage-run_3a85ccfd4cd9-plan_and_contract-green.",
+    "wall_s": 695,
+    "tokens": 550287,
+    "cost_usd": 0.3135,
+    "premium_cost_usd": 0.2003,
+    "models": [
+      "nvidia/nemotron-3-super-120b-a12b",
+      "reflection/beam"
+    ],
+    "attempts": {
+      "plan_and_contract": 1,
+      "backend_build": 4,
+      "frontend_build": 4,
+      "review_and_integrate": 4
+    },
+    "first_pass": false,
+    "required_checks": {
+      "passed": 14,
+      "total": 15
+    },
+    "failed_checks": [
+      "frontend: build (vite)"
+    ],
+    "visual_rounds": null,
+    "visual_defects": 0,
+    "forms_ok": 0,
+    "forms_total": 0,
+    "escalations": 17,
+    "endpoints": 6,
+    "backend_files": 0,
+    "backend_loc": 0,
+    "frontend_files": 0,
+    "frontend_loc": 0,
+    "reverify": {}
+  },
+  {
+    "app": "ecommerce",
+    "tier": "hard",
+    "run_id": "run_c544781631b4",
+    "status": "failed",
+    "verified": false,
+    "error": "Reviewer rejected the build after 4 attempts; workspace restored to stage-run_c544781631b4-plan_and_contract-green.",
+    "wall_s": 723,
+    "tokens": 743629,
+    "cost_usd": 0.4162,
+    "premium_cost_usd": 0.2992,
+    "models": [
+      "nvidia/nemotron-3-super-120b-a12b",
+      "reflection/beam"
+    ],
+    "attempts": {
+      "plan_and_contract": 1,
+      "backend_build": 4,
+      "frontend_build": 4,
+      "review_and_integrate": 4
+    },
+    "first_pass": false,
+    "required_checks": {
+      "passed": 13,
+      "total": 15
+    },
+    "failed_checks": [
+      "backend: pytest",
+      "frontend: build (vite)"
+    ],
+    "visual_rounds": null,
+    "visual_defects": 0,
+    "forms_ok": 0,
+    "forms_total": 0,
+    "escalations": 24,
+    "endpoints": 11,
+    "backend_files": 0,
+    "backend_loc": 0,
+    "frontend_files": 0,
+    "frontend_loc": 0,
+    "reverify": {}
+  },
+  {
+    "app": "bookmarks",
+    "tier": "easy",
+    "run_id": "run_c929ec6d00be",
+    "status": "failed",
+    "verified": false,
+    "error": "Reviewer rejected the build after 4 attempts; workspace restored to stage-run_c929ec6d00be-plan_and_contract-green.",
+    "wall_s": 620,
+    "tokens": 540967,
+    "cost_usd": 0.2997,
+    "premium_cost_usd": 0.2074,
+    "models": [
+      "nvidia/nemotron-3-super-120b-a12b",
+      "reflection/beam"
+    ],
+    "attempts": {
+      "plan_and_contract": 1,
+      "backend_build": 4,
+      "frontend_build": 4,
+      "review_and_integrate": 4
+    },
+    "first_pass": false,
+    "required_checks": {
+      "passed": 14,
+      "total": 15
+    },
+    "failed_checks": [
+      "frontend: build (vite)"
+    ],
+    "visual_rounds": null,
+    "visual_defects": 0,
+    "forms_ok": 0,
+    "forms_total": 0,
+    "escalations": 20,
+    "endpoints": 6,
+    "backend_files": 0,
+    "backend_loc": 0,
+    "frontend_files": 0,
+    "frontend_loc": 0,
+    "reverify": {}
+  },
+  {
+    "app": "kanban",
+    "tier": "medium",
+    "run_id": "run_db2b7a95556d",
+    "status": "failed",
+    "verified": false,
+    "error": "Reviewer rejected the build after 4 attempts; workspace restored to stage-run_db2b7a95556d-plan_and_contract-green.",
+    "wall_s": 660,
+    "tokens": 535922,
+    "cost_usd": 0.2841,
+    "premium_cost_usd": 0.1924,
+    "models": [
+      "nvidia/nemotron-3-super-120b-a12b",
+      "reflection/beam"
+    ],
+    "attempts": {
+      "plan_and_contract": 1,
+      "backend_build": 4,
+      "frontend_build": 4,
+      "review_and_integrate": 4
+    },
+    "first_pass": false,
+    "required_checks": {
+      "passed": 14,
+      "total": 15
+    },
+    "failed_checks": [
+      "frontend: build (vite)"
+    ],
+    "visual_rounds": null,
+    "visual_defects": 0,
+    "forms_ok": 0,
+    "forms_total": 0,
+    "escalations": 15,
+    "endpoints": 7,
+    "backend_files": 0,
+    "backend_loc": 0,
+    "frontend_files": 0,
+    "frontend_loc": 0,
+    "reverify": {}
+  },
+  {
+    "app": "saas-dashboard",
+    "tier": "hard",
+    "run_id": "run_2039cc6d169b",
+    "status": "failed",
+    "verified": false,
+    "error": "Reviewer rejected the build after 4 attempts; workspace restored to stage-run_2039cc6d169b-plan_and_contract-green.",
+    "wall_s": 725,
+    "tokens": 541721,
+    "cost_usd": 0.3038,
+    "premium_cost_usd": 0.2003,
+    "models": [
+      "nvidia/nemotron-3-super-120b-a12b",
+      "reflection/beam"
+    ],
+    "attempts": {
+      "plan_and_contract": 1,
+      "backend_build": 4,
+      "frontend_build": 4,
+      "review_and_integrate": 4
+    },
+    "first_pass": false,
+    "required_checks": {
+      "passed": 14,
+      "total": 15
+    },
+    "failed_checks": [
+      "frontend: build (vite)"
+    ],
+    "visual_rounds": null,
+    "visual_defects": 0,
+    "forms_ok": 0,
+    "forms_total": 0,
+    "escalations": 15,
+    "endpoints": 8,
+    "backend_files": 0,
+    "backend_loc": 0,
+    "frontend_files": 0,
+    "frontend_loc": 0,
+    "reverify": {}
+  },
+  {
+    "app": "recipes",
+    "tier": "easy",
+    "run_id": "run_01896ab8dcdf",
+    "status": "failed",
+    "verified": false,
+    "error": "Reviewer rejected the build after 4 attempts; workspace restored to stage-run_01896ab8dcdf-plan_and_contract-green.",
+    "wall_s": 549,
+    "tokens": 456770,
+    "cost_usd": 0.2408,
+    "premium_cost_usd": 0.1641,
+    "models": [
+      "nvidia/nemotron-3-super-120b-a12b",
+      "reflection/beam"
+    ],
+    "attempts": {
+      "plan_and_contract": 1,
+      "backend_build": 4,
+      "frontend_build": 4,
+      "review_and_integrate": 4
+    },
+    "first_pass": false,
+    "required_checks": {
+      "passed": 14,
+      "total": 15
+    },
+    "failed_checks": [
+      "frontend: build (vite)"
+    ],
+    "visual_rounds": null,
+    "visual_defects": 0,
+    "forms_ok": 0,
+    "forms_total": 0,
+    "escalations": 15,
+    "endpoints": 7,
+    "backend_files": 0,
+    "backend_loc": 0,
+    "frontend_files": 0,
+    "frontend_loc": 0,
+    "reverify": {}
+  },
+  {
+    "app": "event-booking",
+    "tier": "medium",
+    "run_id": "run_4061dcf02d96",
+    "status": "failed",
+    "verified": false,
+    "error": "Frontend agent requested a contract change: The signed-in user's identity cannot be determined on the client. Event records expose creatorId, but POST /api/register and POST /api/login return only token and username, and the session token is opaque and must not be decoded. Therefore the UI cannot decide whether the current user is an event's creator to show or hide edit/delete controls.",
+    "wall_s": 147,
+    "tokens": 87012,
+    "cost_usd": 0.0517,
+    "premium_cost_usd": 0.0223,
+    "models": [
+      "nvidia/nemotron-3-super-120b-a12b",
+      "reflection/beam"
+    ],
+    "attempts": {
+      "plan_and_contract": 1,
+      "backend_build": 1,
+      "frontend_build": 1,
+      "review_and_integrate": 1
+    },
+    "first_pass": false,
+    "required_checks": {
+      "passed": 0,
+      "total": 0
+    },
+    "failed_checks": [],
+    "visual_rounds": null,
+    "visual_defects": 0,
+    "forms_ok": 0,
+    "forms_total": 0,
+    "escalations": 2,
+    "endpoints": 10,
+    "backend_files": 2,
+    "backend_loc": 624,
+    "frontend_files": 8,
+    "frontend_loc": 679,
+    "reverify": {}
+  },
+  {
+    "app": "finance",
+    "tier": "hard",
+    "run_id": "run_ecfab8194fdd",
+    "status": "failed",
+    "verified": false,
+    "error": "Reviewer rejected the build after 4 attempts; workspace restored to stage-run_ecfab8194fdd-plan_and_contract-green.",
+    "wall_s": 631,
+    "tokens": 528218,
+    "cost_usd": 0.2803,
+    "premium_cost_usd": 0.181,
+    "models": [
+      "nvidia/nemotron-3-super-120b-a12b",
+      "reflection/beam"
+    ],
+    "attempts": {
+      "plan_and_contract": 1,
+      "backend_build": 4,
+      "frontend_build": 4,
+      "review_and_integrate": 4
+    },
+    "first_pass": false,
+    "required_checks": {
+      "passed": 14,
+      "total": 15
+    },
+    "failed_checks": [
+      "frontend: build (vite)"
+    ],
+    "visual_rounds": null,
+    "visual_defects": 0,
+    "forms_ok": 0,
+    "forms_total": 0,
+    "escalations": 16,
+    "endpoints": 7,
+    "backend_files": 0,
+    "backend_loc": 0,
+    "frontend_files": 0,
+    "frontend_loc": 0,
+    "reverify": {}
+  },
+  {
+    "app": "habits",
+    "tier": "easy",
+    "run_id": "run_0f626cb44ca8",
+    "status": "failed",
+    "verified": false,
+    "error": "Reviewer rejected the build after 4 attempts; workspace restored to stage-run_0f626cb44ca8-plan_and_contract-green.",
+    "wall_s": 610,
+    "tokens": 487088,
+    "cost_usd": 0.2674,
+    "premium_cost_usd": 0.1811,
+    "models": [
+      "nvidia/nemotron-3-super-120b-a12b",
+      "reflection/beam"
+    ],
+    "attempts": {
+      "plan_and_contract": 1,
+      "backend_build": 4,
+      "frontend_build": 4,
+      "review_and_integrate": 4
+    },
+    "first_pass": false,
+    "required_checks": {
+      "passed": 14,
+      "total": 15
+    },
+    "failed_checks": [
+      "frontend: build (vite)"
+    ],
+    "visual_rounds": null,
+    "visual_defects": 0,
+    "forms_ok": 0,
+    "forms_total": 0,
+    "escalations": 15,
+    "endpoints": 7,
+    "backend_files": 0,
+    "backend_loc": 0,
+    "frontend_files": 0,
+    "frontend_loc": 0,
+    "reverify": {}
+  },
+  {
+    "app": "smart-notes",
+    "tier": "medium",
+    "run_id": "run_696704eaba5b",
+    "status": "failed",
+    "verified": false,
+    "error": "Reviewer rejected the build after 4 attempts; workspace restored to stage-run_696704eaba5b-plan_and_contract-green.",
+    "wall_s": 556,
+    "tokens": 458872,
+    "cost_usd": 0.2604,
+    "premium_cost_usd": 0.1659,
+    "models": [
+      "nvidia/nemotron-3-super-120b-a12b",
+      "reflection/beam"
+    ],
+    "attempts": {
+      "plan_and_contract": 1,
+      "backend_build": 4,
+      "frontend_build": 4,
+      "review_and_integrate": 4
+    },
+    "first_pass": false,
+    "required_checks": {
+      "passed": 14,
+      "total": 15
+    },
+    "failed_checks": [
+      "frontend: build (vite)"
+    ],
+    "visual_rounds": null,
+    "visual_defects": 0,
+    "forms_ok": 0,
+    "forms_total": 0,
+    "escalations": 15,
+    "endpoints": 4,
+    "backend_files": 0,
+    "backend_loc": 0,
+    "frontend_files": 0,
+    "frontend_loc": 0,
+    "reverify": {}
+  },
+  {
+    "app": "arcade",
+    "tier": "hard",
+    "run_id": "run_b825503e25db",
+    "status": "failed",
+    "verified": false,
+    "error": "Reviewer rejected the build after 4 attempts; workspace restored to stage-run_b825503e25db-plan_and_contract-green.",
+    "wall_s": 565,
+    "tokens": 629850,
+    "cost_usd": 0.3237,
+    "premium_cost_usd": 0.2025,
+    "models": [
+      "nvidia/nemotron-3-super-120b-a12b",
+      "reflection/beam"
+    ],
+    "attempts": {
+      "plan_and_contract": 1,
+      "backend_build": 4,
+      "frontend_build": 4,
+      "review_and_integrate": 4
+    },
+    "first_pass": false,
+    "required_checks": {
+      "passed": 14,
+      "total": 15
+    },
+    "failed_checks": [
+      "frontend: build (vite)"
+    ],
+    "visual_rounds": null,
+    "visual_defects": 0,
+    "forms_ok": 0,
+    "forms_total": 0,
+    "escalations": 17,
+    "endpoints": 8,
+    "backend_files": 0,
+    "backend_loc": 0,
+    "frontend_files": 0,
+    "frontend_loc": 0,
+    "reverify": {}
+  },
+  {
+    "app": "reading-list",
+    "tier": "easy",
+    "run_id": "run_3cea9fb2cf1c",
+    "status": "failed",
+    "verified": false,
+    "error": "Reviewer rejected the build after 4 attempts; workspace restored to stage-run_3cea9fb2cf1c-plan_and_contract-green.",
+    "wall_s": 704,
+    "tokens": 540878,
+    "cost_usd": 0.2997,
+    "premium_cost_usd": 0.2187,
+    "models": [
+      "nvidia/nemotron-3-super-120b-a12b",
+      "reflection/beam"
+    ],
+    "attempts": {
+      "plan_and_contract": 1,
+      "backend_build": 4,
+      "frontend_build": 4,
+      "review_and_integrate": 4
+    },
+    "first_pass": false,
+    "required_checks": {
+      "passed": 14,
+      "total": 15
+    },
+    "failed_checks": [
+      "frontend: build (vite)"
+    ],
+    "visual_rounds": null,
+    "visual_defects": 0,
+    "forms_ok": 0,
+    "forms_total": 0,
+    "escalations": 18,
+    "endpoints": 7,
+    "backend_files": 0,
+    "backend_loc": 0,
+    "frontend_files": 0,
+    "frontend_loc": 0,
+    "reverify": {}
+  },
+  {
+    "app": "helpdesk",
+    "tier": "medium",
+    "run_id": "run_44c0d74b889e",
+    "status": "failed",
+    "verified": false,
+    "error": "Reviewer rejected the build after 4 attempts; workspace restored to stage-run_44c0d74b889e-plan_and_contract-green.",
+    "wall_s": 570,
+    "tokens": 502670,
+    "cost_usd": 0.2593,
+    "premium_cost_usd": 0.1776,
+    "models": [
+      "nvidia/nemotron-3-super-120b-a12b",
+      "reflection/beam"
+    ],
+    "attempts": {
+      "plan_and_contract": 1,
+      "backend_build": 4,
+      "frontend_build": 4,
+      "review_and_integrate": 4
+    },
+    "first_pass": false,
+    "required_checks": {
+      "passed": 14,
+      "total": 15
+    },
+    "failed_checks": [
+      "frontend: build (vite)"
+    ],
+    "visual_rounds": null,
+    "visual_defects": 0,
+    "forms_ok": 0,
+    "forms_total": 0,
+    "escalations": 16,
+    "endpoints": 8,
+    "backend_files": 0,
+    "backend_loc": 0,
+    "frontend_files": 0,
+    "frontend_loc": 0,
+    "reverify": {}
+  },
+  {
+    "app": "learning",
+    "tier": "hard",
+    "run_id": "run_01207125f766",
+    "status": "failed",
+    "verified": false,
+    "error": "Backend agent requested a contract change: The contract requires a question id in the request body for creating a lesson (via LessonBase referencing QuestionResponse), but the client cannot know the id in advance because it is generated by the server.",
+    "wall_s": 90,
+    "tokens": 81315,
+    "cost_usd": 0.0498,
+    "premium_cost_usd": 0.0141,
+    "models": [
+      "nvidia/nemotron-3-super-120b-a12b",
+      "reflection/beam"
+    ],
+    "attempts": {
+      "plan_and_contract": 1,
+      "backend_build": 1,
+      "frontend_build": 1,
+      "review_and_integrate": 1
+    },
+    "first_pass": false,
+    "required_checks": {
+      "passed": 0,
+      "total": 0
+    },
+    "failed_checks": [],
+    "visual_rounds": null,
+    "visual_defects": 0,
+    "forms_ok": 0,
+    "forms_total": 0,
+    "escalations": 1,
+    "endpoints": 11,
+    "backend_files": 2,
+    "backend_loc": 734,
+    "frontend_files": 8,
+    "frontend_loc": 693,
+    "reverify": {}
+  }
+]

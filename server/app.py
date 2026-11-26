@@ -36,6 +36,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from engine.agents.runner import default_runner
 from engine.router import AccountLedger, ModelRouter, RouterConfig
+from engine.storage import StorageRoots
 
 from engine.agents import deploy_platform
 from engine.agents.deploy import redact
@@ -51,6 +52,16 @@ from .pipeline import (
     start_deployment,
 )
 from . import planner
+from .local_api import LocalMode, build_local_router
+from .security_api import build_security_router
+from .models_api import build_models_router
+from .db_api import build_db_router
+from .tasks_api import build_tasks_router
+from .mcp_api import build_mcp_router
+from engine.mcp.manager import MCPManager
+from engine.orchestrator.tasks import Hooks, TaskManager
+from engine.db.service import DatabaseService
+from engine.secrets_store import SecretStore
 from .state import TERMINAL, RunRecord, new_id, now_iso
 
 log = logging.getLogger("agentforge.server")
@@ -147,12 +158,13 @@ def public_deployment(dep: dict) -> dict:
 
 def create_app(base_router: ModelRouter | None = None, data_dir: Path | None = None, runner=None,
                token: str | None = None, auth: bool | None = None, serve_web: bool = True,
-               frontend_agent: object = "auto", deploy_factory=None) -> FastAPI:
-    data_dir = Path(data_dir or ROOT / "data" / "runs")
+               frontend_agent: object = "auto", deploy_factory=None, local_mode: LocalMode | None = None) -> FastAPI:
+    roots = StorageRoots.from_env()
+    data_dir = Path(data_dir or roots.cloud_runs)  # cloud runs only; local sessions live under roots.local
     data_dir.mkdir(parents=True, exist_ok=True)
     if base_router is None:
         cfg = RouterConfig.load()
-        base_router = ModelRouter(cfg, account=AccountLedger(cfg, ROOT / "data" / "ledger.json"))
+        base_router = ModelRouter(cfg, account=AccountLedger(cfg, roots.cloud_ledger))
     runner = runner or default_runner()
     auth = (os.environ.get("AF_AUTH", "on").lower() != "off") if auth is None else auth
     token = token or os.environ.get("AF_PLATFORM_TOKEN") or ""
@@ -165,6 +177,8 @@ def create_app(base_router: ModelRouter | None = None, data_dir: Path | None = N
         log.warning("AF_PLATFORM_TOKEN not set: generated one (also in data/platform_token.txt). Paste it in the dashboard Settings.")
         print(f"\n  AgentForge platform token: {token}\n  (dashboard -> Settings -> Platform access token)\n", flush=True)
     max_runs = int(os.environ.get("AF_MAX_CONCURRENT_RUNS", "2"))
+    from engine.router import overrides as routing_prefs
+    routing_prefs.load(data_dir.parent / "model_config.json")  # dashboard routing / prompt-version preferences
     preview = PreviewManager()
     runs: dict[str, RunRecord] = {}
     idem: dict[str, str] = {}
@@ -177,9 +191,22 @@ def create_app(base_router: ModelRouter | None = None, data_dir: Path | None = N
             except (OSError, ValueError, TypeError) as e:
                 log.warning("skipping unreadable run %s: %s", d.name, e)
 
+    # Local mode (docs/LOCAL_MODE.md): off by default; never available in a public BYOK deployment.
+    if local_mode is None:
+        if os.environ.get("AF_REQUIRE_USER_KEY", "0") == "1":
+            local_mode = LocalMode(roots, False, "local mode is disabled on public deployments", None)
+        elif os.environ.get("AF_LOCAL_MODE", "0") != "1":
+            local_mode = LocalMode(roots, False, "local mode is off (set AF_LOCAL_MODE=1 on the server)", None)
+        else:
+            local_mode = LocalMode(roots, True, None, int(os.environ.get("AF_SERVER_PORT", "8000")))
+
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
+        local_mode.start_discovery()
         yield
+        local_mode.stop()
+        if getattr(_app.state, "mcp", None):
+            _app.state.mcp.shutdown()
         preview.stop_all()  # shutdown: stop preview processes and cancel in-flight runs
         for r in runs.values():
             if r.status not in TERMINAL and r.worker_loop and r.worker_task:
@@ -187,6 +214,7 @@ def create_app(base_router: ModelRouter | None = None, data_dir: Path | None = N
 
     app = FastAPI(title="AgentForge Control Plane API", version=VERSION, lifespan=lifespan)
     app.state.runs, app.state.base_router, app.state.preview = runs, base_router, preview
+    app.state.local = local_mode
     api = APIRouter(prefix="/api/v1")
 
     @app.exception_handler(ApiError)
@@ -222,8 +250,21 @@ def create_app(base_router: ModelRouter | None = None, data_dir: Path | None = N
     def active() -> int:
         return sum(r.status not in TERMINAL for r in runs.values())
 
-    def start(rec: RunRecord, source: Path | None = None) -> None:
-        rec.router = base_router.for_run(rec.id, on_event=rec.append, budget=rec.budget)
+    # Bring-your-own-key: in a public deployment (AF_REQUIRE_USER_KEY=1) each request carries the user's own Nebius
+    # key in X-Model-Api-Key. It lives only in that run's router (memory): never in run.json, events, logs or code.
+    require_user_key = os.environ.get("AF_REQUIRE_USER_KEY", "0") == "1"
+
+    def user_key(value: str | None) -> str | None:
+        key = (value or "").strip() or None
+        if require_user_key and not key:
+            raise ApiError(400, "validation_error", "Add your Nebius API key in Settings: this server runs builds "
+                                                    "with each user's own key.")
+        if key and (len(key) > 512 or not key.isprintable() or any(c.isspace() for c in key)):
+            raise ApiError(400, "validation_error", "The Nebius API key is malformed.")
+        return key
+
+    def start(rec: RunRecord, source: Path | None = None, api_key: str | None = None) -> None:
+        rec.router = base_router.for_run(rec.id, on_event=rec.append, budget=rec.budget, api_key=api_key)
         rec.workspace.parent.mkdir(parents=True, exist_ok=True)
         rec.save()
         Pipeline(rec, preview, runner, source_workspace=source, on_done=lambda r: r.save(),
@@ -245,7 +286,9 @@ def create_app(base_router: ModelRouter | None = None, data_dir: Path | None = N
 
     # ---- runs ------------------------------------------------------------------------------------
     @api.post("/runs", status_code=202)
-    def create_run(body: CreateRunRequest, idempotency_key: Annotated[str | None, Header(min_length=8, max_length=128)] = None):
+    def create_run(body: CreateRunRequest, idempotency_key: Annotated[str | None, Header(min_length=8, max_length=128)] = None,
+                   model_api_key: Annotated[str | None, Header(alias="X-Model-Api-Key")] = None):
+        key = user_key(model_api_key)
         if idempotency_key and idempotency_key in idem:
             return runs[idem[idempotency_key]].detail()  # retry of an accepted request: same run
         if active() >= max_runs:
@@ -256,7 +299,7 @@ def create_app(base_router: ModelRouter | None = None, data_dir: Path | None = N
         runs[rid] = rec
         if idempotency_key:
             idem[idempotency_key] = rid
-        start(rec)
+        start(rec, api_key=key)
         return rec.detail()
 
     @api.get("/runs")
@@ -283,7 +326,9 @@ def create_app(base_router: ModelRouter | None = None, data_dir: Path | None = N
         return {"accepted": True, "message": "Cancellation requested; the run stops at the next safe point.", "operation_id": None}
 
     @api.post("/runs/{run_id}/followups", status_code=202)
-    def followup(run_id: str, body: FollowupRequest, idempotency_key: Annotated[str | None, Header(min_length=8, max_length=128)] = None):
+    def followup(run_id: str, body: FollowupRequest, idempotency_key: Annotated[str | None, Header(min_length=8, max_length=128)] = None,
+                 model_api_key: Annotated[str | None, Header(alias="X-Model-Api-Key")] = None):
+        key = user_key(model_api_key)
         src = get_run(run_id)
         if idempotency_key and idempotency_key in idem:
             return runs[idem[idempotency_key]].detail()
@@ -307,7 +352,7 @@ def create_app(base_router: ModelRouter | None = None, data_dir: Path | None = N
         archive = subprocess.run(["git", "archive", "--format=zip", cp["git_tag"]], cwd=src.workspace, capture_output=True,
                                  timeout=60, check=True).stdout
         zipfile.ZipFile(io.BytesIO(archive)).extractall(snapshot)
-        start(rec, source=snapshot)
+        start(rec, source=snapshot, api_key=key)
         return rec.detail()
 
     # ---- events (SSE) -----------------------------------------------------------------------------
@@ -412,9 +457,19 @@ def create_app(base_router: ModelRouter | None = None, data_dir: Path | None = N
             raise ApiError(400, "bad_request", "Path escapes the run workspace.")
         return p
 
+    hidden_dirs = (".git", "__pycache__", ".pytest_cache", "node_modules")
+
     def visible(p: Path, root: Path) -> bool:
         parts = p.relative_to(root).parts
-        return not any(x in (".git", "__pycache__", ".pytest_cache", "node_modules") for x in parts) and p.suffix not in (".db", ".pyc")
+        return not any(x in hidden_dirs for x in parts) and p.suffix not in (".db", ".pyc")
+
+    def walk(base: Path):
+        """Like sorted(base.rglob("*")) but prunes hidden folders instead of walking every node_modules file."""
+        found = []
+        for d, dirs, names in os.walk(base):
+            dirs[:] = [x for x in dirs if x not in hidden_dirs]
+            found += [Path(d) / x for x in dirs] + [Path(d) / x for x in names]
+        return sorted(found)
 
     @api.get("/runs/{run_id}/files")
     def files(run_id: str, path: str = ""):
@@ -423,7 +478,7 @@ def create_app(base_router: ModelRouter | None = None, data_dir: Path | None = N
         if not base.exists():
             raise ApiError(404, "not_found", "No such directory in the run workspace.")
         entries = []
-        for p in sorted(base.rglob("*")):
+        for p in walk(base):
             if visible(p, root):
                 st = p.stat()
                 entries.append({"path": p.relative_to(root).as_posix(), "kind": "directory" if p.is_dir() else "file",
@@ -452,7 +507,7 @@ def create_app(base_router: ModelRouter | None = None, data_dir: Path | None = N
         root = rec.workspace.resolve()
         buf = io.BytesIO()
         with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
-            for p in sorted(root.rglob("*")):
+            for p in walk(root):
                 if p.is_file() and visible(p, root) and ".agentforge" not in p.parts:
                     z.write(p, p.relative_to(root).as_posix())
         return Response(buf.getvalue(), media_type="application/zip",
@@ -525,6 +580,40 @@ def create_app(base_router: ModelRouter | None = None, data_dir: Path | None = N
             raise ApiError(404, "not_found", "No deployments for this run.")
         return public_deployment(rec.deployments[-1])
 
+    api.include_router(build_local_router(local_mode, ApiError))
+    api.include_router(build_security_router(get_run, lambda: list(runs.values()), ApiError))
+    api.include_router(build_models_router(base_router, lambda: list(runs.values()), ApiError))
+    secret_store = SecretStore(data_dir.parent)  # write-only credentials for DB connections and MCP servers
+    app.state.secrets = secret_store
+    app.state.db = DatabaseService(data_dir.parent, secret_store)
+    api.include_router(build_db_router(app.state.db, get_run, ApiError))
+
+    def task_start_run(prompt: str, api_key: str | None) -> str:
+        """App-build steps of general tasks become ordinary runs (same limits, same pipeline)."""
+        if active() >= max_runs:
+            raise RuntimeError(f"{max_runs} runs are already in progress")
+        rid = new_id("run")
+        rec = RunRecord(id=rid, prompt=prompt[:20_000], project_name=None, workspace=data_dir / rid / "project",
+                        budget=RunBudget().model_dump(), options=RunOptions().model_dump())
+        runs[rid] = rec
+        start(rec, api_key=api_key)
+        return rid
+
+    def task_run_status(rid: str) -> dict | None:
+        rec = runs.get(rid)
+        return {"status": rec.status, "error": rec.error} if rec else None
+
+    def task_run_workspace(rid: str) -> Path | None:
+        rec = runs.get(rid)
+        return rec.workspace if rec else None
+
+    app.state.mcp = MCPManager(data_dir.parent, secret_store, allowed_roots=[data_dir.parent / "tasks"])
+    api.include_router(build_mcp_router(app.state.mcp, ApiError))
+    app.state.tasks = TaskManager(data_dir.parent, base_router, Hooks(
+        start_run=task_start_run, run_status=task_run_status, run_workspace=task_run_workspace,
+        mcp_tools=lambda: app.state.mcp.agent_tools() if getattr(app.state, "mcp", None) else []),
+        max_concurrent=int(os.environ.get("AF_MAX_CONCURRENT_TASKS", "2")))
+    api.include_router(build_tasks_router(app.state.tasks, user_key, ApiError))
     app.include_router(api)
 
 
@@ -537,6 +626,13 @@ def create_app(base_router: ModelRouter | None = None, data_dir: Path | None = N
                 return FileResponse(f)
             return FileResponse(dist / "index.html")
 
+    # Added last = outermost, so browser preflights are answered before the auth check. The website on another
+    # origin (Vercel) calls this API directly: AF_CORS_ORIGINS="https://x.vercel.app,..."
+    if origins := [o.strip() for o in os.environ.get("AF_CORS_ORIGINS", "").split(",") if o.strip()]:
+        from fastapi.middleware.cors import CORSMiddleware
+        app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["*"],
+                           allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "Last-Event-ID",
+                                          "Cache-Control", "X-Model-Api-Key"], expose_headers=["Retry-After"])
     return app
 
 

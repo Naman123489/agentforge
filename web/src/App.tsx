@@ -11,6 +11,13 @@ const RunsPage = lazy(() => import("./pages/RunsPage"));
 const RunScopedPage = lazy(() => import("./pages/RunScopedPage"));
 const InsightsPage = lazy(() => import("./pages/InsightsPage"));
 const SettingsPage = lazy(() => import("./pages/SettingsPage"));
+const LocalModelsPage = lazy(() => import("./pages/LocalModelsPage"));
+const LocalWorkspacePage = lazy(() => import("./pages/LocalWorkspacePage"));
+const TasksPage = lazy(() => import("./pages/TasksPage"));
+const SecurityPage = lazy(() => import("./pages/SecurityPage"));
+const DatabasesPage = lazy(() => import("./pages/DatabasesPage"));
+const McpPage = lazy(() => import("./pages/McpPage"));
+const ModelConfigPage = lazy(() => import("./pages/ModelConfigPage"));
 
 const lazyEl = (el: React.ReactNode) => <Suspense fallback={<Loading />}>{el}</Suspense>;
 
@@ -25,6 +32,13 @@ export const routes = [
       { path: "runs/:runId", element: lazyEl(<ObserverPage />) },
       { path: "insights", element: lazyEl(<InsightsPage />) },
       { path: "settings", element: lazyEl(<SettingsPage />) },
+      { path: "tasks", element: lazyEl(<TasksPage />) },
+      { path: "security", element: lazyEl(<SecurityPage />) },
+      { path: "databases", element: lazyEl(<DatabasesPage />) },
+      { path: "mcp", element: lazyEl(<McpPage />) },
+      { path: "model-config", element: lazyEl(<ModelConfigPage />) },
+      { path: "local/models", element: lazyEl(<LocalModelsPage />) },
+      { path: "local/workspace", element: lazyEl(<LocalWorkspacePage />) },
       // Older links into run-scoped views resolve to the current run's tab.
       { path: "observer", element: lazyEl(<RunScopedPage tab="activity" title="Live observer" />) },
       { path: "files", element: lazyEl(<RunScopedPage tab="files" title="Files" />) },

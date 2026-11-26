@@ -7,6 +7,8 @@ Invalid output is re-asked with the exact validator findings; nothing unvalidate
 
 from __future__ import annotations
 
+from engine.prompts import compose
+
 import json
 import re
 
@@ -21,42 +23,9 @@ from .validate import contract_problems_for, normalize_output, parallel_groups, 
 
 STACK = ["FastAPI", "SQLite", "React", "TypeScript", "Vite"]
 
-SYSTEM = """\
-[agent:planner] You are the Planner/Architect of AgentForge. A Backend agent implements your API contract exactly
-(FastAPI + SQLite) and a Frontend agent (React + TypeScript) calls it through a client generated from it.
-Reply with ONE JSON object and nothing else: {"plan": {...}, "openapi_spec": {...}}.
-
-plan:
-  project_name   short kebab-case name
-  summary        one sentence
-  requirements   every concrete feature the user asked for or clearly implied, one per item
-  assumptions    choices you made where the request is unspecific
-  open_questions real ambiguities a human should confirm (may be empty)
-  technology_stack  ["FastAPI","SQLite","React","TypeScript","Vite"]
-  tasks          list of {task_id, title, owner, description, endpoints, dependencies, acceptance_checks, files_allowed}
-  risks          concrete technical risks
-Task rules:
-- owner is "backend" or "frontend". 2-5 tasks per owner, ids T1, T2, ...
-- description says exactly what to build: tables/fields, endpoints, pages, components, states.
-- endpoints: "METHOD /api/path" exactly as in the contract. Every contract operation appears in at least one
-  backend task (implements it) and one frontend task (calls it).
-- dependencies only on earlier tasks. Frontend tasks never depend on backend tasks: both sides build from the
-  contract in parallel.
-- acceptance_checks are testable: an HTTP call with the expected status, or a visible UI behaviour.
-- files_allowed: backend tasks under backend/, frontend tasks under frontend/src/.
-- Nothing is implemented or tested yet; never say otherwise.
-
-openapi_spec (the APPLICATION's API, not AgentForge's /runs API):
-- "openapi": "3.1.0", an info block with title and version, every path under /api/.
-- Every POST/PUT/PATCH that takes input has requestBody -> content -> application/json -> schema with "required"
-  fields. An action that takes no input (e.g. start a session) omits requestBody.
-- Every operation has a 200 or 201 response with an application/json schema; arrays use type array + items.
-- Use components.schemas with $ref for shared objects. Use enum, minimum, minLength and example where useful.
-- Response objects have named properties: no additionalProperties maps (return an array of {key, value} objects).
-- If users must log in: POST /api/register and POST /api/login returning {token, username}; protect endpoints with
-  "security": [{"bearer": []}] and define components.securitySchemes.bearer (type http, scheme bearer).
-- Keep it small: only the endpoints the features need. Describe 4xx behaviour in each summary.
-"""
+# Versioned modular prompt (engine/prompts); v1 is the original text. SYSTEM stays for
+# backward compatibility; agents compose the active version per call.
+SYSTEM = compose("planner", "v1").text
 
 _THINK = re.compile(r"<think>.*?</think>", re.S)
 _FENCE = re.compile(r"^```(?:json)?\s*|\s*```$", re.S)
@@ -83,11 +52,24 @@ def parse_output(content: str) -> tuple[PlannerOutput | None, list[str]]:
 
 
 def lenient_json(text: str) -> str:
-    """Remove // and /* */ comments and trailing commas outside strings. Nothing else is changed."""
+    """Remove // and /* */ comments and trailing commas outside strings, and turn 'single-quoted' strings into
+    "double-quoted" ones (a ' outside a string is never valid JSON). Nothing else is changed."""
     out: list[str] = []
     i, n, in_str = 0, len(text), False
     while i < n:
         ch = text[i]
+        if not in_str and ch == "'":  # 'Mark complete updates progress' -> "Mark complete updates progress"
+            j, buf = i + 1, []
+            while j < n and text[j] != "'":
+                if text[j] == "\\" and j + 1 < n:
+                    buf.append(text[j + 1] if text[j + 1] == "'" else text[j:j + 2])
+                    j += 2
+                    continue
+                buf.append('\\"' if text[j] == '"' else text[j])
+                j += 1
+            out.append('"' + "".join(buf) + '"')
+            i = j + 1
+            continue
         if in_str:
             out.append(ch)
             if ch == "\\" and i + 1 < n:
@@ -134,7 +116,7 @@ class PlannerAgent:
         if existing_contract:
             user += ("\n\nThis is a FOLLOW-UP. Current contract (keep its endpoints unless the request changes them):\n"
                      f"{existing_contract}")
-        messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": user}]
+        messages = [{"role": "system", "content": compose("planner").text}, {"role": "user", "content": user}]
         problems: list[str] = []
         out: PlannerOutput | None = None
         models: list[str] = []

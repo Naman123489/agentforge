@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgentForge vs Models</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f6f6f4; --surface: #fcfcfb; --border: rgba(11,11,11,0.10);
+  --text: #0b0b0b; --text-2: #52514e; --muted: #7a7974;
+  --grid: #e1e0d9; --axis: #c3c2b7;
+  --s1: #2a78d6; --rival: #a8a79f;
+  --good: #0ca30c; --critical: #d03b3b; --warning: #fab219; --neutral: #a8a79f; --purple: #8a5cd6; --teal: #1a9e9e; --pink: #c8508f;
+  --good-text: #006300; --cell-off: #ecebe6;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --page: #111110; --surface: #1a1a19; --border: rgba(255,255,255,0.10);
+    --text: #f0efec; --text-2: #c3c2b7; --muted: #8f8e86;
+    --grid: #2c2c2a; --axis: #383835; --s1: #3987e5; --rival: #6b6a64; --neutral: #6b6a64;
+    --good-text: #0ca30c; --cell-off: #262624;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #111110; --surface: #1a1a19; --border: rgba(255,255,255,0.10);
+  --text: #f0efec; --text-2: #c3c2b7; --muted: #8f8e86;
+  --grid: #2c2c2a; --axis: #383835; --s1: #3987e5; --rival: #6b6a64; --neutral: #6b6a64;
+  --good-text: #0ca30c; --cell-off: #262624;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--text);
+  font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 1120px; margin: 0 auto; padding: 32px 16px 64px; }
+h1 { font-size: 26px; margin: 0 0 6px; letter-spacing: -0.01em; }
+h2 { font-size: 16px; margin: 0 0 2px; }
+.lede { color: var(--text-2); max-width: 780px; margin: 0 0 24px; }
+.sub { color: var(--muted); font-size: 13px; margin: 0 0 14px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.tile, .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+.tile { padding: 14px 16px; }
+.tile .k { color: var(--text-2); font-size: 12px; }
+.tile .v { font-size: 28px; font-weight: 650; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.tile .d { color: var(--muted); font-size: 12px; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(440px, 1fr)); gap: 16px; margin-bottom: 16px; }
+@media (max-width: 520px) { .grid2 { grid-template-columns: 1fr; } }
+.card { padding: 18px 18px 14px; overflow: hidden; margin-bottom: 16px; }
+.grid2 .card { margin-bottom: 0; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--text-2); margin: 0 0 8px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+svg { display: block; width: 100%; height: auto; overflow: visible; }
+svg text { fill: var(--text-2); font-size: 11px; font-variant-numeric: tabular-nums; }
+svg .val { fill: var(--text); font-weight: 600; }
+svg .af { fill: var(--text); font-weight: 650; }
+.mark { transition: opacity .12s; }
+.mark:hover { opacity: .8; }
+#tip { position: fixed; pointer-events: none; background: var(--surface); color: var(--text);
+  border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 12px;
+  box-shadow: 0 6px 20px rgba(0,0,0,.15); opacity: 0; transition: opacity .1s; max-width: 300px; z-index: 9; }
+#tip b { display: block; margin-bottom: 2px; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+th { color: var(--muted); font-weight: 500; font-size: 12px; }
+td.num, th.num { text-align: right; }
+tr.af td { font-weight: 600; }
+.tablewrap { overflow-x: auto; }
+.foot { color: var(--muted); font-size: 12px; margin-top: 20px; max-width: 780px; }
+</style>
+</head>
+<body>
+<main>
+<h1>AgentForge vs single-shot models</h1>
+<p class="lede">The same 15 app requests, built once in a single reply by six other models, then scored by the same
+11 deterministic checks AgentForge's Reviewer uses (contract, tests, typecheck, build). Verified means every check passes.</p>
+<div class="tiles" id="tiles"></div>
+<div class="card"><h2>Apps verified, out of 15</h2><p class="sub">AgentForge in blue; single-shot models in grey. Hover for cost and time.</p><svg id="c-ver"></svg></div>
+<div class="card"><h2>Which apps each system delivered</h2><p class="sub">Green = verified. Hover a cell for why a build failed.</p><svg id="c-grid"></svg></div>
+<div class="grid2">
+  <div class="card"><h2>Cost per verified app</h2><p class="sub">Total spend ÷ apps verified. Models with no verified app have no bar.</p><svg id="c-cpv"></svg></div>
+  <div class="card"><h2>Share of the 11 checks passed</h2><p class="sub">Single shots often get close; one broken check still means a broken app.</p><svg id="c-chk"></svg></div>
+</div>
+<div class="card"><h2>Why single-shot builds fail</h2><p class="sub">The first check each build broke, out of 15 builds per model.</p><div class="legend" id="lg-why"></div><svg id="c-why"></svg></div>
+<div class="card"><h2>Summary</h2><div class="tablewrap"><table id="t-sum"></table></div></div>
+<p class="foot">All models served by Nebius Token Factory at list prices; one sample per model and app; no retries or
+feedback for single shots, by design. OpenAI and Google are represented by their open-weight models (gpt-oss-120b,
+Gemma 3 27B); the closed GPT-5 and Gemini APIs were not reachable with the available keys. AgentForge's smart-notes run
+was cancelled at a pause and counts as a failure.</p>
+</main>
+<div id="tip"></div>
+<script>
+const D = {"apps": [["todo", "easy"], ["bookmarks", "easy"], ["recipes", "easy"], ["habits", "easy"], ["reading-list", "easy"], ["contacts", "medium"], ["kanban", "medium"], ["event-booking", "medium"], ["smart-notes", "medium"], ["helpdesk", "medium"], ["ecommerce", "hard"], ["saas-dashboard", "hard"], ["finance", "hard"], ["arcade", "hard"], ["learning", "hard"]], "systems": [{"name": "AgentForge", "maker": "NVIDIA Nemotron + Beam, multi-agent", "kind": "agent", "runs": {"todo": {"verified": true, "cost": 0.0581, "min": 2.4166666666666665, "why": "Verified"}, "contacts": {"verified": true, "cost": 0.0673, "min": 2.8333333333333335, "why": "Verified"}, "ecommerce": {"verified": false, "cost": 0.0217, "min": 1.35, "why": "Planner: plan rejected"}, "bookmarks": {"verified": true, "cost": 0.1095, "min": 5.216666666666667, "why": "Verified"}, "kanban": {"verified": false, "cost": 0.0228, "min": 1.4333333333333333, "why": "Planner: plan rejected"}, "saas-dashboard": {"verified": false, "cost": 0.2929, "min": 16.65, "why": "Reviewer rejected"}, "recipes": {"verified": true, "cost": 0.063, "min": 2.8833333333333333, "why": "Verified"}, "event-booking": {"verified": false, "cost": 0.068, "min": 2.0833333333333335, "why": "Builder asked for a contract change"}, "finance": {"verified": true, "cost": 0.1352, "min": 5.666666666666667, "why": "Verified"}, "habits": {"verified": true, "cost": 0.0556, "min": 2.85, "why": "Verified"}, "smart-notes": {"verified": false, "cost": 0.1195, "min": 3.7, "why": "Cancelled at pause"}, "arcade": {"verified": true, "cost": 0.0958, "min": 3.433333333333333, "why": "Verified"}, "reading-list": {"verified": true, "cost": 0.0534, "min": 2.45, "why": "Verified"}, "helpdesk": {"verified": true, "cost": 0.112, "min": 4.283333333333333, "why": "Verified"}, "learning": {"verified": false, "cost": 0.0232, "min": 1.7, "why": "Planner: plan rejected"}}, "checks": null, "verified": 9, "cost": 1.298, "cost_per_verified": 0.14422222222222222, "median_min": 2.85, "tiers": {"easy": 5, "medium": 2, "hard": 2}}, {"name": "gpt-oss-120b", "maker": "OpenAI, single shot", "kind": "shot", "runs": {"todo": {"verified": true, "cost": 0.003421, "min": 0.38833333333333336, "why": "Verified", "failed": [], "bucket": "Verified"}, "contacts": {"verified": true, "cost": 0.004041, "min": 0.445, "why": "Verified", "failed": [], "bucket": "Verified"}, "ecommerce": {"verified": false, "cost": 0.005678, "min": 0.5133333333333333, "why": "Frontend: alert() / placeholders", "failed": ["no placeholders"], "bucket": "Frontend: alert() / placeholders"}, "bookmarks": {"verified": false, "cost": 0.003906, "min": 0.43, "why": "Backend: its own tests fail", "failed": ["pytest", "no placeholders"], "bucket": "Backend: its own tests fail"}, "kanban": {"verified": false, "cost": 0.004146, "min": 0.4516666666666667, "why": "Backend: its own tests fail", "failed": ["pytest", "contract test"], "bucket": "Backend: its own tests fail"}, "saas-dashboard": {"verified": false, "cost": 0.004437, "min": 0.5016666666666667, "why": "Frontend: alert() / placeholders", "failed": ["no placeholders"], "bucket": "Frontend: alert() / placeholders"}, "recipes": {"verified": false, "cost": 0.003583, "min": 0.38999999999999996, "why": "Backend: its own tests fail", "failed": ["pytest", "no placeholders"], "bucket": "Backend: its own tests fail"}, "event-booking": {"verified": false, "cost": 0.003815, "min": 0.39666666666666667, "why": "Backend: breaks its own contract", "failed": ["contract test", "no placeholders", "typecheck (tsc)"], "bucket": "Backend: breaks its own contract"}, "finance": {"verified": false, "cost": 0.004386, "min": 0.45, "why": "Backend: its own tests fail", "failed": ["pytest", "no placeholders"], "bucket": "Backend: its own tests fail"}, "habits": {"verified": false, "cost": 0.003779, "min": 0.36833333333333335, "why": "Backend: breaks its own contract", "failed": ["contract test", "no placeholders"], "bucket": "Backend: breaks its own contract"}, "smart-notes": {"verified": false, "cost": 0.003901, "min": 0.39333333333333337, "why": "Frontend: alert() / placeholders", "failed": ["no placeholders"], "bucket": "Frontend: alert() / placeholders"}, "arcade": {"verified": false, "cost": 0.003219, "min": 0.35, "why": "Frontend: alert() / placeholders", "failed": ["no placeholders"], "bucket": "Frontend: alert() / placeholders"}, "reading-list": {"verified": true, "cost": 0.00376, "min": 0.38166666666666665, "why": "Verified", "failed": [], "bucket": "Verified"}, "helpdesk": {"verified": false, "cost": 0.004071, "min": 0.38166666666666665, "why": "Frontend: does not compile", "failed": ["typecheck (tsc)"], "bucket": "Frontend: does not compile"}, "learning": {"verified": false, "cost": 0.005263, "min": 0.43, "why": "Backend: breaks its own contract", "failed": ["contract test"], "bucket": "Backend: breaks its own contract"}}, "checks": [146, 165], "verified": 3, "cost": 0.061406, "cost_per_verified": 0.020468666666666666, "median_min": 0.39666666666666667, "tiers": {"easy": 2, "medium": 1, "hard": 0}}, {"name": "Gemma 3 27B", "maker": "Google, single shot", "kind": "shot", "runs": {"todo": {"verified": false, "cost": 0.001632, "min": 6.111666666666666, "why": "Backend: its own tests fail", "failed": ["pytest", "contract test", "frontend files"], "bucket": "Backend: its own tests fail"}, "ecommerce": {"verified": false, "cost": 0.001537, "min": 4.415, "why": "Backend: its own tests fail", "failed": ["pytest", "contract test", "frontend files"], "bucket": "Backend: its own tests fail"}, "contacts": {"verified": false, "cost": 0.00192, "min": 6.113333333333333, "why": "Backend: its own tests fail", "failed": ["pytest", "contract test", "no placeholders", "build (vite)"], "bucket": "Backend: its own tests fail"}, "bookmarks": {"verified": false, "cost": 0.001223, "min": 1.175, "why": "Backend: its own tests fail", "failed": ["pytest", "contract test", "typecheck (tsc)", "build (vite)"], "bucket": "Backend: its own tests fail"}, "kanban": {"verified": false, "cost": 0.002241, "min": 1.9433333333333331, "why": "Backend: invalid contract or code", "failed": ["contract valid", "typecheck (tsc)", "build (vite)"], "bucket": "Backend: invalid contract or code"}, "saas-dashboard": {"verified": false, "cost": 0.002181, "min": 6.985, "why": "Backend: its own tests fail", "failed": ["pytest", "contract test", "no placeholders", "typecheck (tsc)", "build (vite)"], "bucket": "Backend: its own tests fail"}, "recipes": {"verified": false, "cost": 0.001617, "min": 3.56, "why": "Backend: its own tests fail", "failed": ["pytest", "contract test", "typecheck (tsc)", "build (vite)"], "bucket": "Backend: its own tests fail"}, "event-booking": {"verified": false, "cost": 0.001954, "min": 2.475, "why": "Backend: its own tests fail", "failed": ["pytest", "contract test", "no placeholders", "typecheck (tsc)", "build (vite)"], "bucket": "Backend: its own tests fail"}, "finance": {"verified": false, "cost": 0.001503, "min": 1.4966666666666666, "why": "Backend: its own tests fail", "failed": ["pytest", "typecheck (tsc)", "build (vite)"], "bucket": "Backend: its own tests fail"}, "habits": {"verified": false, "cost": 0.001313, "min": 1.7783333333333333, "why": "Backend: invalid contract or code", "failed": ["lint (ruff)", "pytest", "contract test", "calls the backend", "build (vite)"], "bucket": "Backend: invalid contract or code"}, "smart-notes": {"verified": false, "cost": 0.002323, "min": 5.131666666666666, "why": "Backend: its own tests fail", "failed": ["pytest", "contract test", "typecheck (tsc)", "build (vite)"], "bucket": "Backend: its own tests fail"}, "arcade": {"verified": false, "cost": 0.00094, "min": 2.0233333333333334, "why": "Backend: its own tests fail", "failed": ["pytest", "contract test", "build (vite)"], "bucket": "Backend: its own tests fail"}, "reading-list": {"verified": false, "cost": 0.001481, "min": 1.3483333333333334, "why": "Backend: its own tests fail", "failed": ["pytest", "contract test", "typecheck (tsc)", "build (vite)"], "bucket": "Backend: its own tests fail"}, "helpdesk": {"verified": false, "cost": 0.001277, "min": 1.175, "why": "Backend: its own tests fail", "failed": ["pytest", "contract test", "calls the backend", "build (vite)"], "bucket": "Backend: its own tests fail"}, "learning": {"verified": false, "cost": 0.001929, "min": 2.9516666666666667, "why": "Backend: its own tests fail", "failed": ["pytest", "contract test", "frontend files"], "bucket": "Backend: its own tests fail"}}, "checks": [91, 165], "verified": 0, "cost": 0.025071, "cost_per_verified": null, "median_min": 2.475, "tiers": {"easy": 0, "medium": 0, "hard": 0}}, {"name": "Nemotron 3 Super", "maker": "NVIDIA, single shot", "kind": "shot", "runs": {"todo": {"verified": false, "cost": 0.007616, "min": 0.75, "why": "Backend: its own tests fail", "failed": ["pytest", "contract test", "typecheck (tsc)", "build (vite)"], "bucket": "Backend: its own tests fail"}, "ecommerce": {"verified": false, "cost": 0.018084, "min": 1.5450000000000002, "why": "Backend: breaks its own contract", "failed": ["contract test", "typecheck (tsc)", "build (vite)"], "bucket": "Backend: breaks its own contract"}, "saas-dashboard": {"verified": false, "cost": 0.010119, "min": 1.075, "why": "Backend: invalid contract or code", "failed": ["lint (ruff)", "pytest", "typecheck (tsc)"], "bucket": "Backend: invalid contract or code"}, "event-booking": {"verified": false, "cost": 0.011188, "min": 0.8383333333333333, "why": "Backend: its own tests fail", "failed": ["pytest", "contract test", "calls the backend", "typecheck (tsc)", "build (vite)"], "bucket": "Backend: its own tests fail"}, "finance": {"verified": false, "cost": 0.018142, "min": 1.0366666666666666, "why": "Backend: breaks its own contract", "failed": ["contract test", "no placeholders", "typecheck (tsc)", "build (vite)"], "bucket": "Backend: breaks its own contract"}, "habits": {"verified": false, "cost": 0.015705, "min": 1.645, "why": "Backend: its own tests fail", "failed": ["pytest", "contract test", "typecheck (tsc)"], "bucket": "Backend: its own tests fail"}, "smart-notes": {"verified": false, "cost": 0.016631, "min": 1.4483333333333335, "why": "Backend: invalid contract or code", "failed": ["contract valid", "typecheck (tsc)", "build (vite)"], "bucket": "Backend: invalid contract or code"}, "arcade": {"verified": false, "cost": 0.009934, "min": 0.855, "why": "Backend: invalid contract or code", "failed": ["compiles", "no placeholders", "typecheck (tsc)"], "bucket": "Backend: invalid contract or code"}, "reading-list": {"verified": false, "cost": 0.007582, "min": 0.6, "why": "Backend: its own tests fail", "failed": ["pytest", "no placeholders", "typecheck (tsc)", "build (vite)"], "bucket": "Backend: its own tests fail"}, "helpdesk": {"verified": false, "cost": 0.017231, "min": 1.4783333333333333, "why": "Backend: breaks its own contract", "failed": ["contract test", "typecheck (tsc)", "build (vite)"], "bucket": "Backend: breaks its own contract"}, "learning": {"verified": false, "cost": 0.026575, "min": 2.1483333333333334, "why": "Backend: invalid contract or code", "failed": ["contract valid", "no placeholders", "typecheck (tsc)", "build (vite)"], "bucket": "Backend: invalid contract or code"}, "contacts": {"verified": false, "cost": 0.00948, "min": 0.7783333333333334, "why": "Backend: its own tests fail", "failed": ["pytest", "contract test", "typecheck (tsc)", "build (vite)"], "bucket": "Backend: its own tests fail"}, "bookmarks": {"verified": false, "cost": 0.012499, "min": 1.4816666666666667, "why": "Frontend: does not compile", "failed": ["typecheck (tsc)"], "bucket": "Frontend: does not compile"}, "recipes": {"verified": false, "cost": 0.009794, "min": 0.9683333333333334, "why": "Frontend: alert() / placeholders", "failed": ["no placeholders"], "bucket": "Frontend: alert() / placeholders"}, "kanban": {"verified": false, "cost": 0.022863, "min": 2.408333333333333, "why": "Backend: its own tests fail", "failed": ["pytest", "contract test", "typecheck (tsc)", "build (vite)"], "bucket": "Backend: its own tests fail"}}, "checks": [103, 165], "verified": 0, "cost": 0.213443, "cost_per_verified": null, "median_min": 1.075, "tiers": {"easy": 0, "medium": 0, "hard": 0}}, {"name": "DeepSeek V4 Pro", "maker": "DeepSeek, single shot", "kind": "shot", "runs": {"todo": {"verified": false, "cost": 0.021954, "min": 0.5833333333333334, "why": "Backend: its own tests fail", "failed": ["pytest", "contract test"], "bucket": "Backend: its own tests fail"}, "contacts": {"verified": false, "cost": 0.027262, "min": 0.7, "why": "Backend: its own tests fail", "failed": ["pytest"], "bucket": "Backend: its own tests fail"}, "ecommerce": {"verified": false, "cost": 0.034057, "min": 1.0, "why": "Backend: its own tests fail", "failed": ["pytest", "contract test", "no placeholders"], "bucket": "Backend: its own tests fail"}, "bookmarks": {"verified": false, "cost": 0.023166, "min": 0.6133333333333333, "why": "Backend: its own tests fail", "failed": ["pytest", "contract test"], "bucket": "Backend: its own tests fail"}, "kanban": {"verified": false, "cost": 0.025433, "min": 0.7566666666666666, "why": "Backend: its own tests fail", "failed": ["pytest"], "bucket": "Backend: its own tests fail"}, "saas-dashboard": {"verified": false, "cost": 0.029449, "min": 0.7466666666666666, "why": "Backend: its own tests fail", "failed": ["pytest"], "bucket": "Backend: its own tests fail"}, "recipes": {"verified": false, "cost": 0.023679, "min": 0.6366666666666667, "why": "Backend: its own tests fail", "failed": ["pytest"], "bucket": "Backend: its own tests fail"}, "event-booking": {"verified": false, "cost": 0.027799, "min": 0.7100000000000001, "why": "Backend: its own tests fail", "failed": ["pytest"], "bucket": "Backend: its own tests fail"}, "finance": {"verified": false, "cost": 0.027792, "min": 0.7366666666666667, "why": "Backend: its own tests fail", "failed": ["pytest"], "bucket": "Backend: its own tests fail"}, "habits": {"verified": false, "cost": 0.023121, "min": 0.6733333333333333, "why": "Backend: its own tests fail", "failed": ["pytest"], "bucket": "Backend: its own tests fail"}, "smart-notes": {"verified": false, "cost": 0.030537, "min": 0.8066666666666666, "why": "Backend: its own tests fail", "failed": ["pytest"], "bucket": "Backend: its own tests fail"}, "arcade": {"verified": false, "cost": 0.035257, "min": 0.935, "why": "Frontend: does not compile", "failed": ["typecheck (tsc)"], "bucket": "Frontend: does not compile"}, "reading-list": {"verified": false, "cost": 0.020988, "min": 0.5566666666666666, "why": "Backend: its own tests fail", "failed": ["pytest"], "bucket": "Backend: its own tests fail"}, "helpdesk": {"verified": false, "cost": 0.026836, "min": 0.7133333333333333, "why": "Backend: its own tests fail", "failed": ["pytest", "no placeholders"], "bucket": "Backend: its own tests fail"}, "learning": {"verified": false, "cost": 0.03699, "min": 0.925, "why": "Backend: its own tests fail", "failed": ["pytest"], "bucket": "Backend: its own tests fail"}}, "checks": [145, 165], "verified": 0, "cost": 0.41432, "cost_per_verified": null, "median_min": 0.7133333333333333, "tiers": {"easy": 0, "medium": 0, "hard": 0}}, {"name": "Qwen 3.5 397B", "maker": "Alibaba, single shot", "kind": "shot", "runs": {"todo": {"verified": true, "cost": 0.02491, "min": 0.9183333333333333, "why": "Verified", "failed": [], "bucket": "Verified"}, "contacts": {"verified": false, "cost": 0.031028, "min": 1.035, "why": "Frontend: alert() / placeholders", "failed": ["no placeholders"], "bucket": "Frontend: alert() / placeholders"}, "ecommerce": {"verified": false, "cost": 0.035885, "min": 1.1783333333333335, "why": "Frontend: alert() / placeholders", "failed": ["no placeholders", "typecheck (tsc)"], "bucket": "Frontend: alert() / placeholders"}, "bookmarks": {"verified": false, "cost": 0.026582, "min": 0.9049999999999999, "why": "Frontend: alert() / placeholders", "failed": ["no placeholders"], "bucket": "Frontend: alert() / placeholders"}, "kanban": {"verified": true, "cost": 0.030946, "min": 1.055, "why": "Verified", "failed": [], "bucket": "Verified"}, "saas-dashboard": {"verified": false, "cost": 0.029096, "min": 0.9933333333333334, "why": "Frontend: does not compile", "failed": ["typecheck (tsc)"], "bucket": "Frontend: does not compile"}, "recipes": {"verified": false, "cost": 0.026032, "min": 0.9049999999999999, "why": "Backend: its own tests fail", "failed": ["pytest"], "bucket": "Backend: its own tests fail"}, "event-booking": {"verified": false, "cost": 0.0313, "min": 1.0450000000000002, "why": "Backend: its own tests fail", "failed": ["pytest", "contract test", "no placeholders"], "bucket": "Backend: its own tests fail"}, "finance": {"verified": true, "cost": 0.026349, "min": 0.9049999999999999, "why": "Verified", "failed": [], "bucket": "Verified"}, "habits": {"verified": false, "cost": 0.030233, "min": 1.015, "why": "Backend: its own tests fail", "failed": ["pytest"], "bucket": "Backend: its own tests fail"}, "smart-notes": {"verified": false, "cost": 0.028751, "min": 0.975, "why": "Frontend: alert() / placeholders", "failed": ["no placeholders", "typecheck (tsc)"], "bucket": "Frontend: alert() / placeholders"}, "arcade": {"verified": false, "cost": 0.035621, "min": 1.1633333333333333, "why": "Frontend: does not compile", "failed": ["typecheck (tsc)", "build (vite)"], "bucket": "Frontend: does not compile"}, "reading-list": {"verified": false, "cost": 0.030458, "min": 1.0983333333333334, "why": "Frontend: alert() / placeholders", "failed": ["no placeholders"], "bucket": "Frontend: alert() / placeholders"}, "helpdesk": {"verified": true, "cost": 0.028321, "min": 0.9716666666666666, "why": "Verified", "failed": [], "bucket": "Verified"}, "learning": {"verified": false, "cost": 0.034455, "min": 1.2633333333333332, "why": "Frontend: alert() / placeholders", "failed": ["no placeholders"], "bucket": "Frontend: alert() / placeholders"}}, "checks": [149, 165], "verified": 4, "cost": 0.449967, "cost_per_verified": 0.11249175, "median_min": 1.015, "tiers": {"easy": 1, "medium": 2, "hard": 1}}, {"name": "Kimi K2.7 Code", "maker": "Moonshot, single shot", "kind": "shot", "runs": {"ecommerce": {"verified": false, "cost": 0.054226, "min": 9.341666666666667, "why": "Backend: its own tests fail", "failed": ["pytest"], "bucket": "Backend: its own tests fail"}, "saas-dashboard": {"verified": true, "cost": 0.102867, "min": 1.7083333333333333, "why": "Verified", "failed": [], "bucket": "Verified"}, "contacts": {"verified": true, "cost": 0.116425, "min": 21.188333333333333, "why": "Verified", "failed": [], "bucket": "Verified"}, "kanban": {"verified": true, "cost": 0.104424, "min": 19.401666666666664, "why": "Verified", "failed": [], "bucket": "Verified"}, "bookmarks": {"verified": false, "cost": 0.152442, "min": 29.633333333333333, "why": "Frontend: does not compile", "failed": ["typecheck (tsc)"], "bucket": "Frontend: does not compile"}, "recipes": {"verified": true, "cost": 0.162396, "min": 25.351666666666667, "why": "Verified", "failed": [], "bucket": "Verified"}, "event-booking": {"verified": false, "cost": 0.151856, "min": 21.978333333333335, "why": "Backend: its own tests fail", "failed": ["pytest"], "bucket": "Backend: its own tests fail"}, "finance": {"verified": true, "cost": 0.108182, "min": 19.46333333333333, "why": "Verified", "failed": [], "bucket": "Verified"}, "smart-notes": {"verified": false, "cost": 0.104597, "min": 17.895, "why": "Backend: its own tests fail", "failed": ["pytest", "contract test", "typecheck (tsc)"], "bucket": "Backend: its own tests fail"}, "reading-list": {"verified": false, "cost": 0.069644, "min": 11.481666666666666, "why": "Backend: breaks its own contract", "failed": ["contract test"], "bucket": "Backend: breaks its own contract"}, "helpdesk": {"verified": true, "cost": 0.162151, "min": 29.176666666666666, "why": "Verified", "failed": [], "bucket": "Verified"}, "learning": {"verified": false, "cost": 0.130854, "min": 24.378333333333334, "why": "Backend: invalid contract or code", "failed": ["lint (ruff)", "pytest", "contract test"], "bucket": "Backend: invalid contract or code"}, "todo": {"verified": false, "cost": 0.192526, "min": 37.68833333333334, "why": "No files (output budget spent)", "failed": ["files written"], "bucket": "No files (output budget spent)"}, "habits": {"verified": false, "cost": 0.192518, "min": 37.475, "why": "No files (output budget spent)", "failed": ["files written"], "bucket": "No files (output budget spent)"}, "arcade": {"verified": false, "cost": 0.19252, "min": 36.82333333333334, "why": "Backend: invalid contract or code", "failed": ["required files", "frontend files"], "bucket": "Backend: invalid contract or code"}}, "checks": [123, 165], "verified": 6, "cost": 1.997628, "cost_per_verified": 0.332938, "median_min": 21.978333333333335, "tiers": {"easy": 1, "medium": 3, "hard": 2}}], "oneshot_cost": 3.161835, "agentforge_cost": 1.298, "reasons": ["Verified", "Backend: invalid contract or code", "Backend: its own tests fail", "Backend: breaks its own contract", "Frontend: alert() / placeholders", "Frontend: does not compile", "No files (output budget spent)", "Other"]};
+const S = D.systems, NS = "http://www.w3.org/2000/svg";
+const tip = document.getElementById("tip");
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function el(tag, attrs, parent, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text != null) e.textContent = text;
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function hover(e, html) {
+  e.classList.add("mark");
+  e.addEventListener("mousemove", ev => {
+    tip.innerHTML = html; tip.style.opacity = 1;
+    const x = Math.min(ev.clientX + 14, innerWidth - tip.offsetWidth - 8);
+    tip.style.left = x + "px"; tip.style.top = (ev.clientY + 14) + "px";
+  });
+  e.addEventListener("mouseleave", () => tip.style.opacity = 0);
+}
+const money = x => x == null ? "n/a" : "$" + x.toFixed(3);
+const color = s => s.kind === "agent" ? "var(--s1)" : "var(--rival)";
+
+// tiles
+const af = S[0], rivals = S.slice(1), best = rivals.reduce((a, b) => b.verified > a.verified ? b : a);
+const nemo = rivals.find(s => s.name === "Nemotron 3 Super");
+[["AgentForge verified", af.verified + "/15", "multi-agent, " + money(af.cost) + " total"],
+ ["Best single shot", best.verified + "/15", best.name + " (" + best.maker.split(",")[0] + ")"],
+ ["Nemotron 3 Super alone", (nemo ? nemo.verified : "–") + "/15", "the model AgentForge plans with"],
+ ["AgentForge cost per app", money(af.cost_per_verified), "vs " + money(best.cost_per_verified) + " for " + best.name],
+ ["Comparison spend", money(D.oneshot_cost), "90 single-shot builds, $10 budget"]]
+  .forEach(([k, v, d]) => document.getElementById("tiles").insertAdjacentHTML("beforeend",
+    `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="d">${d}</div></div>`));
+
+// horizontal bars helper
+function hbars(id, rows, max, fmt, tipf, opts = {}) {
+  const svg = document.getElementById(id), L = 150, W = 640, R = 70, bh = 22, gap = 10;
+  const H = rows.length * (bh + gap) + 24;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const x = v => L + (W - L - R) * v / max;
+  for (const t of opts.ticks || []) {
+    el("line", {x1: x(t), x2: x(t), y1: 0, y2: H - 20, stroke: "var(--grid)"}, svg);
+    el("text", {x: x(t), y: H - 6, "text-anchor": "middle"}, svg, opts.tickfmt ? opts.tickfmt(t) : t);
+  }
+  rows.forEach((r, i) => {
+    const y = i * (bh + gap);
+    el("text", {x: L - 10, y: y + bh / 2 + 4, "text-anchor": "end", class: r.s.kind === "agent" ? "af" : ""}, svg, r.s.name);
+    if (r.v == null) { el("text", {x: L + 4, y: y + bh / 2 + 4}, svg, "none verified"); return; }
+    const b = el("rect", {x: L, y, width: Math.max(2, x(r.v) - L), height: bh, rx: 4, fill: color(r.s)}, svg);
+    hover(b, tipf(r.s));
+    el("text", {x: x(r.v) + 6, y: y + bh / 2 + 4, class: "val"}, svg, fmt(r.v));
+  });
+}
+const sumTip = s => `<b>${s.name}</b>${s.maker}<br>Verified ${s.verified}/15 · easy ${s.tiers.easy}, medium ${s.tiers.medium}, hard ${s.tiers.hard}<br>Total ${money(s.cost)} · per verified ${money(s.cost_per_verified)}<br>Median ${s.median_min.toFixed(1)} min per app`;
+const byVer = [...S].sort((a, b) => b.verified - a.verified);
+hbars("c-ver", byVer.map(s => ({s, v: s.verified})), 15, v => v + "/15", sumTip, {ticks: [0, 5, 10, 15]});
+const cpv = [...S].sort((a, b) => (a.cost_per_verified ?? 1e9) - (b.cost_per_verified ?? 1e9));
+const cmax = Math.max(...S.map(s => s.cost_per_verified || 0));
+hbars("c-cpv", cpv.map(s => ({s, v: s.cost_per_verified})), cmax * 1.05, v => "$" + v.toFixed(3), sumTip,
+      {ticks: [0, 0.1, 0.2, 0.3].filter(t => t <= cmax * 1.05), tickfmt: t => "$" + t.toFixed(2)});
+const chk = rivals.slice().sort((a, b) => b.checks[0] / b.checks[1] - a.checks[0] / a.checks[1]);
+hbars("c-chk", chk.map(s => ({s, v: 100 * s.checks[0] / s.checks[1]})), 100, v => v.toFixed(0) + "%",
+      s => `<b>${s.name}</b>${s.checks[0]} of ${s.checks[1]} checks passed<br>but ${s.verified}/15 apps fully verified`,
+      {ticks: [0, 25, 50, 75, 100], tickfmt: t => t + "%"});
+
+// app x system grid
+(function () {
+  const svg = document.getElementById("c-grid"), L = 110, T = 64, cw = Math.floor((640 - L) / S.length), ch = 20, g = 3;
+  const H = T + D.apps.length * (ch + g) + 4;
+  svg.setAttribute("viewBox", `0 0 ${L + S.length * cw} ${H}`);
+  S.forEach((s, j) => {
+    const t = el("text", {x: L + j * cw + cw / 2, y: T - 10, "text-anchor": "middle", class: s.kind === "agent" ? "af" : ""}, svg);
+    const parts = s.name.split(" ");
+    const mid = Math.ceil(parts.length / 2);
+    [parts.slice(0, mid).join(" "), parts.slice(mid).join(" ")].filter(Boolean).forEach((p, k, arr) =>
+      el("tspan", {x: L + j * cw + cw / 2, dy: k === 0 ? (arr.length > 1 ? "-1.2em" : "0") : "1.2em"}, t, p));
+  });
+  D.apps.forEach(([a, tier], i) => {
+    const y = T + i * (ch + g);
+    el("text", {x: L - 10, y: y + ch / 2 + 4, "text-anchor": "end"}, svg, a);
+    S.forEach((s, j) => {
+      const r = s.runs[a];
+      const c = el("rect", {x: L + j * cw + g / 2, y, width: cw - g, height: ch, rx: 4,
+                            fill: r && r.verified ? "var(--good)" : "var(--cell-off)"}, svg);
+      if (r) hover(c, `<b>${s.name} · ${a}</b>${tier} · ${r.verified ? "verified" : r.why}<br>${money(r.cost)} · ${r.min.toFixed(1)} min` +
+                      (r.failed && r.failed.length ? `<br>failed: ${r.failed.join(", ")}` : ""));
+      if (r && r.verified) el("text", {x: L + j * cw + cw / 2, y: y + ch / 2 + 4, "text-anchor": "middle", style: "fill:#fff;font-weight:600"}, svg, "✓");
+    });
+  });
+  // tier separators
+  [5, 10].forEach(k => el("line", {x1: 0, x2: L + S.length * cw, y1: T + k * (ch + g) - g / 2, y2: T + k * (ch + g) - g / 2, stroke: "var(--axis)", "stroke-dasharray": "3 3"}, svg));
+})();
+
+// failure reasons stacked
+(function () {
+  const cols = {"Verified": "var(--good)", "Backend: invalid contract or code": "var(--pink)", "Backend: its own tests fail": "var(--critical)",
+    "Backend: breaks its own contract": "var(--warning)", "Frontend: alert() / placeholders": "var(--purple)",
+    "Frontend: does not compile": "var(--teal)", "No files (output budget spent)": "var(--neutral)", "Other": "var(--axis)"};
+  const used = D.reasons.filter(r => rivals.some(s => Object.values(s.runs).some(x => x.bucket === r)));
+  document.getElementById("lg-why").innerHTML = used.map(r => `<span><i style="background:${cols[r]}"></i>${r}</span>`).join("");
+  const svg = document.getElementById("c-why"), L = 150, W = 640, bh = 22, gap = 10, H = rivals.length * (bh + gap) + 24;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const x = v => L + (W - L - 20) * v / 15;
+  [0, 5, 10, 15].forEach(t => el("text", {x: x(t), y: H - 6, "text-anchor": "middle"}, svg, t));
+  rivals.forEach((s, i) => {
+    const y = i * (bh + gap);
+    el("text", {x: L - 10, y: y + bh / 2 + 4, "text-anchor": "end"}, svg, s.name);
+    let acc = 0;
+    used.forEach(r => {
+      const apps = Object.entries(s.runs).filter(([, x]) => x.bucket === r).map(([a]) => a);
+      if (!apps.length) return;
+      const b = el("rect", {x: x(acc) + 1, y, width: x(acc + apps.length) - x(acc) - 2, height: bh, rx: 3, fill: cols[r]}, svg);
+      hover(b, `<b>${s.name}: ${r}</b>${apps.length} app${apps.length > 1 ? "s" : ""}: ${apps.join(", ")}`);
+      if (x(acc + apps.length) - x(acc) > 16) el("text", {x: (x(acc) + x(acc + apps.length)) / 2, y: y + bh / 2 + 4, "text-anchor": "middle", style: "fill:#fff;font-weight:600"}, svg, apps.length);
+      acc += apps.length;
+    });
+  });
+})();
+
+// table
+document.getElementById("t-sum").innerHTML =
+  `<tr><th>System</th><th>Built by</th><th class="num">Verified</th><th class="num">Easy</th><th class="num">Medium</th><th class="num">Hard</th><th class="num">Checks</th><th class="num">Total cost</th><th class="num">Per verified</th><th class="num">Median time</th></tr>` +
+  S.map(s => `<tr class="${s.kind === "agent" ? "af" : ""}"><td>${s.name}</td><td>${s.maker}</td><td class="num">${s.verified}/15</td><td class="num">${s.tiers.easy}/5</td><td class="num">${s.tiers.medium}/5</td><td class="num">${s.tiers.hard}/5</td><td class="num">${s.checks ? Math.round(100 * s.checks[0] / s.checks[1]) + "%" : "–"}</td><td class="num">${money(s.cost)}</td><td class="num">${money(s.cost_per_verified)}</td><td class="num">${s.median_min.toFixed(1)} min</td></tr>`).join("");
+</script>
+</body>
+</html>

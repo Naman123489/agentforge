@@ -251,6 +251,20 @@ def test_trailing_commas_and_comments_are_repaired_and_strings_are_untouched():
     assert out is None and "Near:" in errs[0] and "line 1" in errs[0]
 
 
+def test_single_quoted_strings_are_repaired_and_apostrophes_inside_strings_are_untouched():
+    """A learning-app plan had one acceptance item in single quotes ('Mark complete updates progress ...')."""
+    from engine.planner.agent import lenient_json, parse_output
+    d = json.loads(GOOD)
+    d["plan"]["summary"] = "Don't touch apostrophes"
+    text = json.dumps(d, indent=1)
+    broken = text.replace('"summary"', "'summary'", 1)
+    broken = broken.replace(json.dumps(d["plan"]["summary"]), "'It\\'s a \"quoted\" word'", 1)
+    assert json.loads(lenient_json(broken))["plan"]["summary"] == 'It\'s a "quoted" word'
+    out, errs = parse_output(broken)
+    assert errs == [] and out is not None
+    assert json.loads(lenient_json(text))["plan"]["summary"] == "Don't touch apostrophes"
+
+
 def test_security_without_a_token_source_is_dropped():
     from engine.planner.validate import normalize_contract
     spec = {"paths": {"/api/leaderboard": {"get": {"responses": {"200": {}}},
@@ -270,3 +284,22 @@ def test_security_kept_when_an_endpoint_returns_a_token():
             "components": {"schemas": {"Session": {"type": "object", "properties": {"token": {"type": "string"}}}}}}
     normalize_contract(spec)
     assert spec["security"] == [{"bearer": []}]
+
+
+def test_endpoints_described_only_in_prose_are_assigned_to_the_matching_task():
+    # run_4e49b45edadf: every task described its route, but no task listed it in `endpoints`.
+    from engine.planner.validate import assign_uncovered_endpoints
+    spec = {"openapi": "3.0.3", "info": {"title": "h", "version": "1"}, "paths": {
+        "/api/products": {"get": {"responses": {"200": {"description": "ok"}}}},
+        "/api/quote-requests": {"post": {"responses": {"201": {"description": "ok"}}}}}}
+    plan = ProjectPlan.model_validate({"project_name": "h", "summary": "s", "technology_stack": ["FastAPI"], "tasks": [
+        {"task_id": "T1", "owner": "backend", "title": "Products API", "description": "List products", "acceptance_checks": ["works"], "files_allowed": ["backend/a.py"]},
+        {"task_id": "T2", "owner": "backend", "title": "Quote requests", "description": "Persist a quote request",
+         "acceptance_checks": ["works"], "files_allowed": ["backend/b.py"]},
+        {"task_id": "T3", "owner": "frontend", "title": "Catalogue page", "description": "Show products", "acceptance_checks": ["works"], "files_allowed": ["frontend/src/a.tsx"]},
+        {"task_id": "T4", "owner": "frontend", "title": "Contact page", "description": "Quote form", "acceptance_checks": ["works"], "files_allowed": ["frontend/src/b.tsx"]}]})
+    fixes = assign_uncovered_endpoints(plan, spec)
+    by = {t.task_id: t.endpoints for t in plan.tasks}
+    assert by["T1"] == ["GET /api/products"] and by["T2"] == ["POST /api/quote-requests"]
+    assert by["T3"] == ["GET /api/products"] and by["T4"] == ["POST /api/quote-requests"]
+    assert len(fixes) == 4 and not [e for e in plan_problems(plan, spec) if "no backend" in e or "no frontend" in e]

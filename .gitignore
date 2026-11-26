@@ -4,6 +4,7 @@
 .venv/
 __pycache__/
 data/
+data-local/
 node_modules/
 dist/
 .ruff_cache/
@@ -11,3 +12,11 @@ dist/
 *.zip
 .env.*
 !.env.example
+
+# Secrets and machine-local state: never commit
+*.pem
+*.key
+*token*.txt
+exec-state/
+.vercel/
+*.tsbuildinfo

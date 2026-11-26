@@ -1,7 +1,7 @@
-import { Compass, LayoutPanelTop, Rocket, Server, ShieldCheck, Workflow, type LucideIcon } from "lucide-react";
+import { Compass, LayoutPanelTop, Rocket, Server, ShieldAlert, ShieldCheck, Workflow, type LucideIcon } from "lucide-react";
 import type { AgentRole } from "../api/types";
 
-export type AgentKey = AgentRole | "orchestrator";
+export type AgentKey = AgentRole | "orchestrator" | "security";
 
 export interface AgentMeta {
   key: AgentKey;
@@ -25,11 +25,13 @@ export const AGENTS: Record<AgentKey, AgentMeta> = {
     icon: LayoutPanelTop, accent: "text-indigo-700 bg-indigo-500/10", ring: "border-indigo-400/40" },
   reviewer: { key: "reviewer", label: "Reviewer / Integrator", short: "Reviewer", role: "Executes checks; approves on evidence",
     icon: ShieldCheck, accent: "text-emerald-700 bg-emerald-500/10", ring: "border-emerald-400/40" },
+  security: { key: "security", label: "Security Agent", short: "Security", role: "Threat model, scans, release gate",
+    icon: ShieldAlert, accent: "text-rose-700 bg-rose-500/10", ring: "border-rose-400/40" },
   deploy: { key: "deploy", label: "Deploy Agent", short: "Deploy", role: "Optional deploy + health check",
     icon: Rocket, accent: "text-amber-700 bg-amber-400/12", ring: "border-amber-400/30" },
 };
 
-export const AGENT_ORDER: AgentKey[] = ["orchestrator", "planner", "backend", "frontend", "reviewer", "deploy"];
+export const AGENT_ORDER: AgentKey[] = ["orchestrator", "planner", "backend", "frontend", "reviewer", "security", "deploy"];
 
 export const agentMeta = (k: string | null | undefined): AgentMeta =>
   AGENTS[(k ?? "orchestrator") as AgentKey] ?? AGENTS.orchestrator;

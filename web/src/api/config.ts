@@ -1,17 +1,19 @@
-// Runtime connection settings. The platform bearer token is entered by the user in Settings and kept in
-// sessionStorage for this tab only. Provider credentials (e.g. NEBIUS_API_KEY) never belong in the browser.
+// Runtime connection settings, entered by the user in Settings and kept in sessionStorage for this tab only.
+// modelKey is the user's OWN Nebius key (bring-your-own-key): sent only when starting a build, never stored by the
+// server. The operator's provider key never belongs in the browser or in the bundle.
 import { useSyncExternalStore } from "react";
 
 export interface ConnectionSettings {
   apiBase: string;
   token: string;
+  modelKey: string;
 }
 
 const KEY = "agentforge.connection";
 export const DEMO_MODE = import.meta.env.VITE_DEMO_MODE === "1";
 
 function read(): ConnectionSettings {
-  const fallback = { apiBase: import.meta.env.VITE_API_BASE_URL || "/api/v1", token: "" };
+  const fallback = { apiBase: import.meta.env.VITE_API_BASE_URL || "/api/v1", token: "", modelKey: "" };
   try {
     const raw = sessionStorage.getItem(KEY);
     return raw ? { ...fallback, ...(JSON.parse(raw) as Partial<ConnectionSettings>) } : fallback;

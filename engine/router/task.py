@@ -23,6 +23,9 @@ class AgentRole(str, Enum):
     REVIEWER = "reviewer"
     DEPLOY = "deploy"
     ORCHESTRATOR = "orchestrator"
+    SECURITY = "security"
+    DATABASE = "database"
+    GENERAL = "general"
 
 
 class TaskType(str, Enum):
@@ -41,6 +44,12 @@ class TaskType(str, Enum):
     COMMIT_MESSAGE = "commit_message"
     SIMPLE_EDIT = "simple_edit"
     DEPLOY_SCRIPT = "deploy_script"
+    # added 2026-11 (security, databases, general tasks)
+    SECURITY_TRIAGE = "security_triage"
+    SECURITY_FIX = "security_fix"
+    DB_DESIGN = "db_design"
+    CLASSIFY_REQUEST = "classify_request"
+    GENERAL_TASK = "general_task"
 
 
 class Level(str, Enum):
@@ -76,6 +85,11 @@ TASK_DEFAULTS: dict[TaskType, tuple[Slot, Level, Level, Need]] = {
     TaskType.COMMIT_MESSAGE: (Slot.C, Level.LOW, Level.LOW, Need.REASONING),
     TaskType.SIMPLE_EDIT: (Slot.C, Level.LOW, Level.LOW, Need.CODING),
     TaskType.DEPLOY_SCRIPT: (Slot.C, Level.LOW, Level.MEDIUM, Need.CODING),
+    TaskType.SECURITY_TRIAGE: (Slot.C, Level.LOW, Level.MEDIUM, Need.REASONING),  # explanation only, never a verdict
+    TaskType.SECURITY_FIX: (Slot.B, Level.MEDIUM, Level.HIGH, Need.CODING),
+    TaskType.DB_DESIGN: (Slot.A, Level.HIGH, Level.HIGH, Need.REASONING),
+    TaskType.CLASSIFY_REQUEST: (Slot.C, Level.LOW, Level.LOW, Need.REASONING),
+    TaskType.GENERAL_TASK: (Slot.A, Level.MEDIUM, Level.MEDIUM, Need.REASONING),  # tool use: Super supports tools
 }
 
 # Default task when an agent calls router.call(role, ...) without a profile.
@@ -86,6 +100,9 @@ ROLE_DEFAULT_TASK: dict[AgentRole, TaskType] = {
     AgentRole.REVIEWER: TaskType.REVIEW_JUDGMENT,
     AgentRole.DEPLOY: TaskType.DEPLOY_SCRIPT,
     AgentRole.ORCHESTRATOR: TaskType.SUMMARIZE_LOG,
+    AgentRole.SECURITY: TaskType.SECURITY_TRIAGE,
+    AgentRole.DATABASE: TaskType.DB_DESIGN,
+    AgentRole.GENERAL: TaskType.GENERAL_TASK,
 }
 
 DEFAULT_OUTPUT_TOKENS: dict[Level, int] = {
@@ -123,6 +140,8 @@ class TaskProfile(BaseModel):
         role = AgentRole(agent_role)
         ttype = TaskType(task_type) if task_type else ROLE_DEFAULT_TASK[role]
         slot, complexity, risk, need = TASK_DEFAULTS[ttype]
+        from . import overrides as user_prefs  # dashboard preference (A/B/C only), unless the caller pins a slot
+        slot = user_prefs.preferred_slot(ttype.value) or slot
         complexity = Level(overrides.pop("complexity", complexity))
         data: dict[str, Any] = dict(
             agent_role=role,

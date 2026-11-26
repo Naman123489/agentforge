@@ -224,3 +224,35 @@ def test_followup_starts_from_checkpoint(done_run, tmp_path):
     planner_call = next(x for x in fake.calls[::-1] if "[agent:planner]" in x["messages"][0]["content"])
     assert "FOLLOW-UP" in planner_call["messages"][-1]["content"]  # planner saw the existing contract
     app.state.preview.stop_all()
+
+
+def test_bring_your_own_key_is_required_used_and_never_stored(tmp_path, monkeypatch):
+    monkeypatch.setenv("AF_REQUIRE_USER_KEY", "1")
+    monkeypatch.setenv("AF_CORS_ORIGINS", "https://agentforge.vercel.app")
+    c, app, _ = make_client(tmp_path, PLAN, ok(GOOD, 3000, 2500))
+    body = {"prompt": PROMPT, "project_name": "arcade"}
+    r = c.post("/api/v1/runs", json=body, headers=H)
+    assert r.status_code == 400 and "Nebius API key" in r.json()["message"]
+    validate("ErrorResponse", r.json())
+    secret = "v1.user-own-key-" + "x" * 40
+    r = c.post("/api/v1/runs", json=body, headers={**H, "X-Model-Api-Key": secret})
+    assert r.status_code == 202
+    wait_terminal(c, r.json()["id"])
+    app.state.preview.stop_all()
+    stored = [p for p in (tmp_path / "runs").rglob("*") if p.is_file() and ".git" not in p.parts]
+    assert stored and not [p for p in stored if secret.encode() in p.read_bytes()]
+    pre = c.options("/api/v1/runs", headers={"Origin": "https://agentforge.vercel.app", "Access-Control-Request-Method": "POST",
+                                             "Access-Control-Request-Headers": "x-model-api-key,authorization"})
+    assert pre.headers.get("access-control-allow-origin") == "https://agentforge.vercel.app"
+
+
+def test_router_uses_the_run_key_over_the_server_key(monkeypatch):
+    from engine.router.router import _make_client
+    monkeypatch.delenv("NEBIUS_API_KEY", raising=False)
+    cfg = RouterConfig.load("config/profiles/web-light.toml", env={})
+    base = ModelRouter(cfg, account=AccountLedger(cfg))
+    run = base.for_run("run_k", api_key="v1.users-key")
+    assert run._api_key == "v1.users-key" and base._api_key is None
+    assert _make_client(cfg, api_key="v1.users-key").api_key == "v1.users-key"
+    with pytest.raises(RuntimeError):
+        _make_client(cfg)

@@ -7,6 +7,8 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import shutil
+import threading
 import time
 from pathlib import Path
 
@@ -16,6 +18,11 @@ from .frontend_context import GENERATED_PATH, generate_client, unique_names
 from .runner import Runner
 
 FE = "frontend"
+# Concurrent `npm install`s sharing one npm cache can silently skip optional native packages (Rollup's platform
+# binding), which leaves a node_modules where tsc passes but `vite build` cannot start. Installs run one at a time.
+NPM_INSTALL_LOCK = threading.Lock()
+NPM_INSTALL = ["npm", "install", "--no-audit", "--no-fund", "--loglevel=error"]
+NATIVE_PROBE = ["node", "-e", "require('rollup/dist/native.js')"]
 REQUIRED = ("package.json", "index.html", "src/main.tsx", "src/App.tsx", "src/api/generated.ts")
 TEMPLATE_MARKER = "AGENTFORGE_TEMPLATE"
 RAW_HTTP = re.compile(r"\bfetch\s*\(|XMLHttpRequest|\baxios\b")
@@ -137,10 +144,16 @@ def run_frontend_checks(root: Path, contract: Contract, runner: Runner, require_
     # ---- toolchain -----------------------------------------------------------------------------------
     t0 = time.perf_counter()
     stamp = fe / "node_modules" / ".agentforge-deps"
-    if stamp.is_file() and stamp.read_text() == _deps_stamp(root):
+    if stamp.is_file() and stamp.read_text() == _deps_stamp(root) and runner.run(NATIVE_PROBE, fe, 60).ok:
         add("dependencies installed", True, "node_modules up to date", exit_code=0, t0=t0)
     else:
-        r = runner.run(["npm", "install", "--no-audit", "--no-fund", "--prefer-offline", "--loglevel=error"], fe, 600)
+        with NPM_INSTALL_LOCK:
+            r = runner.run([*NPM_INSTALL, "--prefer-offline"], fe, 600)
+            if r.ok and (fe / "node_modules" / "rollup").is_dir() and not runner.run(NATIVE_PROBE, fe, 60).ok:
+                # The build toolchain's native binding is missing: reinstall from scratch, online.
+                shutil.rmtree(fe / "node_modules", ignore_errors=True)
+                (fe / "package-lock.json").unlink(missing_ok=True)
+                r = runner.run(NPM_INSTALL, fe, 600)
         if r.exit_code == 127:
             add("dependencies installed", False, "npm is not available in this sandbox; the frontend could not be built",
                 skipped=True, exit_code=127, t0=t0)
