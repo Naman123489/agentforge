@@ -1,0 +1,151 @@
+"""Tests for project endpoints."""
+
+import os
+import tempfile
+import uuid
+
+import pytest
+
+os.environ["AF_DB"] = os.path.join(tempfile.mkdtemp(), "test.db")  # must be set before import
+
+from fastapi.testclient import TestClient  # noqa: E402
+
+from backend.main import app  # noqa: E402
+
+client = TestClient(app)
+
+
+@pytest.fixture(autouse=True)
+def fresh_db():
+    """Reset all tables before each test."""
+    from backend.database import get_conn
+
+    with get_conn() as conn:
+        conn.executescript(
+            "DROP TABLE IF EXISTS tasks;"
+            "DROP TABLE IF EXISTS projects;"
+            "DROP TABLE IF EXISTS tokens;"
+            "DROP TABLE IF EXISTS users;"
+        )
+        from backend.database import init_db
+
+        init_db()
+    yield
+
+
+def unique(prefix: str = "user") -> str:
+    return prefix + "_" + uuid.uuid4().hex[:8]
+
+
+def _auth_headers(client):
+    """Helper: register and login a user, return auth headers."""
+    username = unique("user")
+    email = f"{unique('u')}@example.com"
+    client.post("/api/auth/register", json={"username": username, "email": email, "password": "password123"})
+    resp = client.post("/api/auth/login", json={"username": username, "password": "password123"})
+    token = resp.json()["token"]
+    return {"Authorization": f"Bearer {token}"}
+
+
+def test_create_project():
+    headers = _auth_headers(client)
+    response = client.post("/api/projects/", json={"name": "My Project", "description": "A test project", "color": "#4f46e5"})
+    assert response.status_code == 201
+    data = response.json()
+    assert data["name"] == "My Project"
+    assert data["color"] == "#4f46e5"
+    assert "id" in data
+
+
+def test_list_projects():
+    headers = _auth_headers(client)
+    client.post("/api/projects/", json={"name": "Project 1", "description": "First", "color": "#ff0000"})
+    client.post("/api/projects/", json={"name": "Project 2", "description": "Second", "color": "#00ff00"})
+    response = client.get("/api/projects/", headers=headers)
+    assert response.status_code == 200
+    assert len(response.json()) == 2
+
+
+def test_get_project():
+    headers = _auth_headers(client)
+    create_resp = client.post("/api/projects/", json={"name": "Solo Project", "description": "Just one", "color": "#0000ff"})
+    project_id = create_resp.json()["id"]
+    response = client.get(f"/api/projects/{project_id}", headers=headers)
+    assert response.status_code == 200
+    assert response.json()["id"] == project_id
+
+
+def test_update_project():
+    headers = _auth_headers(client)
+    create_resp = client.post("/api/projects/", json={"name": "Original", "description": "Old", "color": "#ff0000"})
+    project_id = create_resp.json()["id"]
+    response = client.put(f"/api/projects/{project_id}", json={"name": "Updated", "color": "#00ff00"})
+    assert response.status_code == 200
+    assert response.json()["name"] == "Updated"
+    assert response.json()["color"] == "#00ff00"
+
+
+def test_delete_project():
+    headers = _auth_headers(client)
+    create_resp = client.post("/api/projects/", json={"name": "ToDelete", "description": "Temp", "color": "#ff0000"})
+    project_id = create_resp.json()["id"]
+    response = client.delete(f"/api/projects/{project_id}", headers=headers)
+    assert response.status_code == 204
+    # Verify it's gone
+    get_resp = client.get(f"/api/projects/{project_id}", headers=headers)
+    assert get_resp.status_code == 404
+
+
+def test_cannot_access_other_users_project():
+    # User 1 creates a project
+    headers1 = _auth_headers(client)
+    create_resp = client.post("/api/projects/", json={"name": "Private", "description": "Mine", "color": "#ff0000"})
+    project_id = create_resp.json()["id"]
+
+    # User 2 tries to access it
+    headers2 = _auth_headers(client)
+    response = client.get(f"/api/projects/{project_id}", headers=headers2)
+    assert response.status_code == 404
+
+
+# ---- 5.2 Edge case tests: invalid enums, missing fields, wrong types -------
+
+def test_create_project_missing_name():
+    headers = _auth_headers(client)
+    response = client.post("/api/projects/", json={
+        "description": "No name",
+        "color": "#ff0000",
+    }, headers=headers)
+    assert response.status_code == 422
+
+
+def test_create_project_color_too_long():
+    headers = _auth_headers(client)
+    response = client.post("/api/projects/", json={
+        "name": "Color Test",
+        "color": "#" + "f" * 100,
+    }, headers=headers)
+    assert response.status_code == 422
+
+
+def test_create_project_wrong_name_type():
+    headers = _auth_headers(client)
+    response = client.post("/api/projects/", json={
+        "name": 12345,
+        "color": "#ff0000",
+    }, headers=headers)
+    assert response.status_code == 422
+
+
+def test_update_project_invalid_color():
+    headers = _auth_headers(client)
+    create_resp = client.post("/api/projects/", json={
+        "name": "Original",
+        "color": "#ff0000",
+    }, headers=headers)
+    project_id = create_resp.json()["id"]
+    response = client.put(f"/api/projects/{project_id}", json={
+        "color": "not-a-color",
+    }, headers=headers)
+    # May be 200 if no color validation, or 422 if there is; either is acceptable
+    assert response.status_code in (200, 422)

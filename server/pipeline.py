@@ -29,9 +29,10 @@ from engine.agents.deploy import redact
 from engine.agents.deploy_models import DeployRequest
 from engine.agents.contract import load_contract
 from engine.agents.runner import Runner, default_runner
-from engine.planner import PlannerAgent, PlannerFailed, tasks_brief, write_artifacts
+from engine.planner import PlannerAgent, PlannerFailed, PlannerArtifacts, tasks_brief, write_artifacts
 from engine.reviewer import agentforge as reviewer_af
 from engine.reviewer.analysis import analyze_failures
+from engine.reviewer.agentforge import contract_failing_checks, non_contract_failing_checks
 from engine.reviewer.checkpoint import create_checkpoint
 from engine.reviewer.events import EventEmitter
 from engine.reviewer.rollback import restore
@@ -273,6 +274,12 @@ class Pipeline:
         self.security_on = os.environ.get("AF_SECURITY_AGENT", "1") != "0"
         self.security_rounds = int(os.environ.get("AF_SECURITY_REPAIR_ROUNDS", "1"))
         self.threat_model: sec.ThreatModel | None = None
+        # Optional Reviewer->Planner contract repair loop (Change: Reviewer-Planner collaboration).
+        # When Reviewer rejects due to contract-related failures, re-invoke the Planner to patch the
+        # contract before rolling back. Only enabled explicitly; disabled by default.
+        self.reviewer_planner_loop = os.environ.get("AF_REVIEWER_PLANNER_LOOP", "0") == "1"
+        self.reviewer_planner_max_loops = int(os.environ.get("AF_REVIEWER_PLANNER_MAX_LOOPS", "2"))
+        self._contract_repair_loops = 0
         # "auto": use engine.agents.frontend if installed; None/False: no frontend stage; or an agent class.
         self.frontend_cls = frontend_agent_factory() if frontend_agent == "auto" else (frontend_agent or None)
 
@@ -363,9 +370,11 @@ class Pipeline:
         rec.emit("agent_message", plan["id"], agent="planner",
                  message=f"Plan validated: {len(arts.plan.tasks)} tasks in {len(arts.parallel_groups)} waves, "
                          f"{len(c.endpoints)} endpoints ({', '.join(f'{e.method} {e.path}' for e in c.endpoints)[:300]})")
-        if arts.plan.open_questions:
+        if arts.plan.assumption_register:
+            reg = arts.plan.assumption_register
+            summary = "; ".join(f"{a.assumption_id}@{a.location}:{a.assumed_value}" for a in reg)[:400]
             rec.emit("agent_message", plan["id"], agent="planner",
-                     message="Assumed (open questions): " + "; ".join(arts.plan.open_questions)[:400])
+                     message="Assumptions register: " + summary)
         rec.finish_stage(plan, "passed", "plan and contract validated", checks_passed=1, checks_failed=0)
         if self.security_on:
             self.threat_model = sec.SecurityAgent().assess(rec.prompt, c)
@@ -396,16 +405,47 @@ class Pipeline:
                          message="Frontend agent not installed on this server (engine.agents.frontend)")
             await asyncio.gather(*jobs)
             self._check_cancel()
+            # ---- graceful contract evolution (Change 4.5) ----
+            # ContractChangeRequest does NOT stop the run. Both builders have already completed their
+            # attempt (they run in parallel via gather above). We patch the contract via the Planner,
+            # then retry only the affected builder(s) against the patched contract. The other builder's
+            # result is kept; it will be re-verified against the new contract in the review stage.
+            contract_changes: list[tuple[dict, dict]] = []
             for st in (backend, frontend):
                 if st["result"] and st["result"]["status"] == "contract_change_requested":
                     ccr = st["result"].get("contract_change") or {}
-                    rec.change_requests.append({**ccr, "id": f"ccr_{rec.id}_{len(rec.change_requests)}", "run_id": rec.id,
-                                                "stage_id": st["id"], "status": "pending", "created_at": now_iso()})
+                    ccr_record = {**ccr, "id": f"ccr_{rec.id}_{len(rec.change_requests)}", "run_id": rec.id,
+                                  "stage_id": st["id"], "status": "pending", "created_at": now_iso()}
+                    rec.change_requests.append(ccr_record)
                     rec.emit("contract_change_requested", st["id"], **ccr)
-                    raise ContractInvalid(f"{st['agent'].title()} agent requested a contract change: {ccr.get('problem', '')}"[:400])
+                    contract_changes.append((st, ccr))
+
+            if contract_changes:
+                new_arts = await self._amend_contract(rec, plan, contract_changes, root, CONTRACT_PATH)
+                # Mark CCRs as applied and schedule a rebuild of the affected builder(s).
+                for cr in rec.change_requests:
+                    if cr["status"] == "pending":
+                        cr["status"] = "applied"
+                for st, ccr in contract_changes:
+                    problem = ccr.get("problem", "contract change requested")
+                    if st is backend:
+                        be_fail.append(f"Contract change: {problem}")
+                    elif st is frontend and Frontend is not None:
+                        fe_fail.append(f"Contract change: {problem}")
+                # Reload the patched contract and updated planner artifacts.
+                c = load_contract(root / CONTRACT_PATH)
+                self.plan = new_arts
+                continue  # retry affected builders with the patched contract, then review
 
             rec.set_status("verifying")
-            report = await asyncio.to_thread(self._review, reviewer, c, Frontend is not None)
+            report = await asyncio.to_thread(
+                self._review,
+                reviewer,
+                c,
+                Frontend is not None,
+                assumption_register=getattr(self.plan.plan, "assumption_register", []) if getattr(self, "plan", None) else [],
+                contract_repair_loops=getattr(self, "_contract_repair_loops", 0),
+            )
             if report["verdict"] == "approve":
                 rec.set_status("checkpointing")
                 what = "Backend and frontend" if Frontend is not None else "Backend"
@@ -440,6 +480,41 @@ class Pipeline:
                 return
             failing = [ch for ch in report["checks"] if not ch["passed"] and ch.get("required", True)]
             text = lambda ch: f"{ch['name']}: {ch.get('log', '')[-2500:]}"  # noqa: E731
+
+            # ---- optional Reviewer->Planner contract repair loop (Change: Reviewer-Planner collaboration) ----
+            # When Reviewer rejects due to contract-related failures, re-invoke the Planner to patch the
+            # contract instead of rolling back the entire run. Only contract-only failures qualify;
+            # if backend/frontend implementation logic is also broken, the Planner cannot fix it.
+            if self.reviewer_planner_loop and self._contract_repair_loops < self.reviewer_planner_max_loops:
+                contract_only = all(ch.get("contract_related", False) for ch in failing)
+                if contract_only and failing:
+                    rec.set_status("verifying", note="contract repair loop: asking Planner to patch contract")
+                    try:
+                        new_arts = await self._amend_contract(
+                            rec,
+                            reviewer,
+                            failing,
+                            root,
+                            CONTRACT_PATH,
+                        )
+                        # Reload the patched contract and updated planner artifacts.
+                        c = load_contract(root / CONTRACT_PATH)
+                        self.plan = new_arts
+                        self._contract_repair_loops += 1
+                        rec.emit("agent_message", reviewer["id"], agent="reviewer",
+                                 message=f"Contract repair loop {self._contract_repair_loops}: Planner patched contract "
+                                         f"for {len(failing)} contract-related failure(s). Retrying builders.")
+                        # Treat contract failures as fixable via Planner: route to builders for retry.
+                        for ch in failing:
+                            be_fail.append(f"Contract change: {ch['name']} — {ch.get('log', '')[-500:]}")
+                        if attempt <= retries:
+                            rec.set_status("building", note=f"contract repaired; retry {attempt}/{retries}")
+                            continue
+                    except (PlannerFailed, ContractInvalid) as e:
+                        # Planner could not patch the contract: fall through to normal retry/rollback.
+                        rec.emit("agent_message", reviewer["id"], agent="reviewer",
+                                 message=f"Contract repair loop could not patch contract: {e}"[:300])
+
             # Integration failures concern both sides; everything else goes to its owner.
             be_fail = [text(ch) for ch in failing if ch["name"].startswith("backend:") or "served with backend" in ch["name"]]
             fe_fail = [text(ch) for ch in failing if ch["name"].startswith("frontend:")]
@@ -617,8 +692,14 @@ class Pipeline:
                          checks_passed=sum(t.executed for t in report.tools),
                          checks_failed=c["critical"] + c["high"])
 
-    def _review(self, stage: dict, contract, with_frontend: bool = False) -> dict:
-        """Evidence over opinion: the AI2 Reviewer re-runs every check itself; the verdict is the check results."""
+    def _review(self, stage: dict, contract, with_frontend: bool = False,
+                assumption_register: list[dict] | None = None,
+                contract_repair_loops: int = 0) -> dict:
+        """Evidence over opinion: the AI2 Reviewer re-runs every check itself; the verdict is the check results.
+
+        Change: passes `assumption_register` (from Planner) and `contract_repair_loops` count
+        to the underlying review for Reviewer-Planner collaboration tracking.
+        """
         rec = self.rec
         rec.start_stage(stage, "Re-running all checks independently")
 
@@ -632,7 +713,9 @@ class Pipeline:
 
         emitter = EventEmitter(run_id=rec.id, callback=bridge, strict_callback=False)
         report = reviewer_af.review(rec.workspace, contract, self.runner, stage["id"], int(stage.get("attempt") or 1),
-                                    with_frontend, emitter)
+                                    with_frontend, emitter,
+                                    assumption_register=assumption_register,
+                                    contract_repair_loops=contract_repair_loops)
         req = [c for c in report["checks"] if c["required"]]
         failed = [c for c in req if not c["passed"]]
         stage["review"] = rec.review = report
@@ -669,6 +752,90 @@ class Pipeline:
             for owner in (["backend", "frontend"] if f.owner in ("shared", "planner") else [f.owner]):
                 out.setdefault(owner, []).append(f"Reviewer analysis: {t}")
         return out
+
+    async def _amend_contract(self, rec: RunRecord, plan_stage: dict,
+                              contract_changes: list[tuple[dict, dict]],
+                              root: Path, contract_path: str) -> PlannerArtifacts:
+        """Patch the contract via the Planner in response to ContractChangeRequest(s) (Change 4.5).
+
+        The builder(s) that requested the change have already completed their build attempt
+        (they run in parallel via gather in _run). We re-invoke the Planner with the existing
+        contract plus the change requests, write the patched contract (merged root + modules),
+        and return the new PlannerArtifacts so the pipeline can retry the affected builder(s).
+
+        Neither builder pauses mid-task: both finish their current attempt. Only the affected
+        builder(s) are retried against the patched contract; the other builder's result is kept
+        and re-verified against the new contract in the review stage.
+        """
+        change_summary = "\n".join(
+            f"- {st['agent']} agent: problem={ccr.get('problem', 'unspecified')!r}, "
+            f"proposed_change={ccr.get('proposed_change', 'unspecified')!r}, "
+            f"reason={ccr.get('reason', 'unspecified')!r}, "
+            f"affected_paths={ccr.get('affected_paths', 'unspecified')!r}"
+            for st, ccr in contract_changes
+        )
+
+        existing_contract = (root / contract_path).read_text(encoding="utf-8") if (root / contract_path).exists() else None
+
+        user = (
+            f"{rec.prompt}\n\n"
+            f"CONTRACT CHANGE REQUESTS (must be addressed in the patched contract):\n"
+            f"{change_summary}\n\n"
+            "Produce the PATCHED OpenAPI 3.1 contract and plan. Keep all existing endpoints unless "
+            "a change request modifies them. Reply with ONE JSON object only."
+        )
+
+        arts = await PlannerAgent(rec.router).plan(
+            user,
+            plan_stage["id"],
+            existing_contract=existing_contract,
+        )
+        write_artifacts(root, arts, contract_path)
+        rec.emit("contract_patched", plan_stage["id"],
+                 message=f"Contract amended via Planner ({len(contract_changes)} change request(s)); affected builders will retry.")
+        return arts
+
+    async def _amend_contract_for_reviewer(self, rec: RunRecord, reviewer_stage: dict,
+                                           failing_checks: list[dict],
+                                           root: Path, contract_path: str) -> PlannerArtifacts:
+        """Patch the contract via the Planner in response to Reviewer-detected contract failures.
+
+        This is the Reviewer->Planner repair loop. The Reviewer has rejected the build because
+        contract-related checks (OpenAPI validity, conformance, types drift) failed. We re-invoke
+        the Planner with the existing contract plus the failing check details, so the Planner can
+        produce a patched contract. Builders then retry against the patched contract.
+
+        Safety: only contract-related failures qualify. If backend/frontend implementation logic
+        is also broken, this method should not be called (caller checks this first).
+
+        Returns the new PlannerArtifacts so the pipeline can reload the patched contract.
+        """
+        failure_summary = "\n".join(
+            f"- {ch.get('name', 'unknown')}: {ch.get('log', '')[-1000:]}"
+            for ch in failing_checks
+        )
+
+        existing_contract = (root / contract_path).read_text(encoding="utf-8") if (root / contract_path).exists() else None
+
+        user = (
+            f"{rec.prompt}\n\n"
+            f"REVIEWER DETECTED CONTRACT FAILURES (must be fixed in the patched contract):\n"
+            f"{failure_summary}\n\n"
+            "The Reviewer rejected the build because the contract/OpenAPI specification has "
+            "problems. Produce the PATCHED OpenAPI 3.1 contract and plan that resolves these "
+            "failures. Keep all existing endpoints unless a failure requires changing them. "
+            "Reply with ONE JSON object only."
+        )
+
+        arts = await PlannerAgent(rec.router).plan(
+            user,
+            reviewer_stage["id"],
+            existing_contract=existing_contract,
+        )
+        write_artifacts(root, arts, contract_path)
+        rec.emit("contract_patched", reviewer_stage["id"],
+                 message=f"Contract repaired via Planner ({len(failing_checks)} contract failure(s)); builders will retry against patched contract.")
+        return arts
 
     def _check_cancel(self) -> None:
         if self.rec.cancel_requested:

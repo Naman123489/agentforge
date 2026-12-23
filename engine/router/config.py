@@ -135,7 +135,7 @@ class PolicyConfig(BaseModel):
 
 
 class RetryConfig(BaseModel):
-    max_attempts_per_call: int = 4
+    max_attempts_per_call: int = 8
     same_slot_transient_retries: int = 1
     backoff_base_s: float = 1.0
     backoff_max_s: float = 20.0

@@ -24,7 +24,7 @@ from enum import Enum
 from .budget import AccountLedger, RunBudget
 from .config import RouterConfig, Slot
 from .health import HealthTracker
-from .task import Level, Need, TaskProfile
+from .task import Level, Need, TaskProfile, TASK_DEFAULTS
 
 FALLBACK_ORDER: dict[Slot, list[Slot]] = {
     Slot.A: [Slot.A, Slot.B, Slot.C],
@@ -135,6 +135,8 @@ def decide(
 
     # ---- 2. target + failure-driven promotion ------------------------------
     target = task.preferred_slot
+    if target is None:
+        target = TASK_DEFAULTS[task.task_type][0]
     d.reasons.append(f"default for {task.task_type.value}: slot {target.value}")
     if target is Slot.C and task.failed_attempts >= pol.promote_economy_after_failures:
         target = Slot.B

@@ -12,6 +12,8 @@ class InternalCheckResult(BaseModel):
     duration_s: float = Field(default=0.0, ge=0)
     exit_code: int | None = None
     log_tail: str = ""
+    contract_related: bool = Field(default=False)  # True if failure is in contract/OpenAPI/types drift
+    agent_owner: str | None = Field(default=None)  # "backend" | "frontend" | "planner" | "shared"
 
 
 class RequiredFix(BaseModel):
@@ -32,6 +34,7 @@ class InternalReviewReport(BaseModel):
     required_fixes: list[RequiredFix] = Field(default_factory=list)
     summary: str
     models_used: dict[str, str] = Field(default_factory=dict)
+    contract_repair_loops: int = Field(default=0)  # AgentForge: Reviewer->Planner repair loop iterations used
 
 
 # Platform API CheckResult.

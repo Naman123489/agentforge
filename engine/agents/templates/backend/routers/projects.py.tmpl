@@ -1,0 +1,124 @@
+"""Project routes: CRUD for projects."""
+
+import sqlite3
+
+from fastapi import APIRouter, Depends, HTTPException
+
+from backend.auth import current_user
+from backend.database import get_conn
+from backend.models import ProjectCreate, ProjectResponse, ProjectUpdate, TaskResponse
+
+router = APIRouter()
+
+
+@router.post("/", response_model=ProjectResponse, status_code=201)
+def create_project(payload: ProjectCreate, user: sqlite3.Row = Depends(current_user)):
+    """Create a new project."""
+    with get_conn() as conn:
+        cur = conn.execute(
+            "INSERT INTO projects (name, description, color, owner_id) VALUES (?, ?, ?, ?)",
+            (payload.name, payload.description, payload.color, user["id"]),
+        )
+        project_id = cur.lastrowid
+        row = conn.execute(
+            "SELECT id, name, description, color, owner_id, created_at FROM projects WHERE id = ?",
+            (project_id,),
+        ).fetchone()
+    return ProjectResponse(**dict(row))
+
+
+@router.get("/", response_model=list[ProjectResponse])
+def list_projects(user: sqlite3.Row = Depends(current_user)):
+    """List all projects owned by the current user."""
+    with get_conn() as conn:
+        rows = conn.execute(
+            "SELECT id, name, description, color, owner_id, created_at FROM projects WHERE owner_id = ? ORDER BY created_at DESC LIMIT 200",
+            (user["id"],),
+        ).fetchall()
+    return [ProjectResponse(**dict(r)) for r in rows]
+
+
+@router.get("/{project_id}", response_model=ProjectResponse)
+def get_project(project_id: int, user: sqlite3.Row = Depends(current_user)):
+    """Get a single project by ID."""
+    with get_conn() as conn:
+        row = conn.execute(
+            "SELECT id, name, description, color, owner_id, created_at FROM projects WHERE id = ? AND owner_id = ?",
+            (project_id, user["id"]),
+        ).fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail="Project not found")
+    return ProjectResponse(**dict(row))
+
+
+@router.get("/{project_id}/tasks", response_model=list[TaskResponse])
+def list_project_tasks(project_id: int, user: sqlite3.Row = Depends(current_user)):
+    """List all tasks belonging to a specific project owned by the current user."""
+    with get_conn() as conn:
+        # Verify the project exists and belongs to the user
+        project = conn.execute(
+            "SELECT id FROM projects WHERE id = ? AND owner_id = ?",
+            (project_id, user["id"]),
+        ).fetchone()
+        if not project:
+            raise HTTPException(status_code=404, detail="Project not found")
+        rows = conn.execute(
+            """SELECT t.id, t.title, t.description, t.status, t.priority, t.due_date,
+                          t.project_id, t.assignee_id, t.created_at, t.updated_at
+                   FROM tasks t
+                   WHERE t.project_id = ?
+                   ORDER BY t.created_at DESC
+                   LIMIT 200""",
+            (project_id,),
+        ).fetchall()
+    return [TaskResponse(**dict(r)) for r in rows]
+
+
+@router.put("/{project_id}", response_model=ProjectResponse)
+def update_project(project_id: int, payload: ProjectUpdate, user: sqlite3.Row = Depends(current_user)):
+    """Update a project."""
+    with get_conn() as conn:
+        row = conn.execute(
+            "SELECT id FROM projects WHERE id = ? AND owner_id = ?",
+            (project_id, user["id"]),
+        ).fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail="Project not found")
+        updates = []
+        values = []
+        if payload.name is not None:
+            updates.append("name = ?")
+            values.append(payload.name)
+        if payload.description is not None:
+            updates.append("description = ?")
+            values.append(payload.description)
+        if payload.color is not None:
+            updates.append("color = ?")
+            values.append(payload.color)
+        if updates:
+            updates.append("updated_at = datetime('now')")
+            values.append(project_id)
+            values.append(user["id"])
+            conn.execute(
+                f"UPDATE projects SET {', '.join(updates)} WHERE id = ? AND owner_id = ?",
+                tuple(values),
+            )
+        row = conn.execute(
+            "SELECT id, name, description, color, owner_id, created_at FROM projects WHERE id = ?",
+            (project_id,),
+        ).fetchone()
+    return ProjectResponse(**dict(row))
+
+
+@router.delete("/{project_id}", status_code=204)
+def delete_project(project_id: int, user: sqlite3.Row = Depends(current_user)):
+    """Delete a project (cascades to tasks)."""
+    with get_conn() as conn:
+        row = conn.execute(
+            "SELECT id FROM projects WHERE id = ? AND owner_id = ?",
+            (project_id, user["id"]),
+        ).fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail="Project not found")
+        conn.execute("DELETE FROM projects WHERE id = ?", (project_id,))
+    return None

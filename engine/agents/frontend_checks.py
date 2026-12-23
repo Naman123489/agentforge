@@ -141,6 +141,85 @@ def run_frontend_checks(root: Path, contract: Contract, runner: Runner, require_
         ph.insert(0, "src/App.tsx is still the starter template")
     add("no placeholders", not ph, "\n".join(ph[:20]) or "no TODOs, placeholder links, empty handlers or template screens")
 
+    # ---- auth state (Phase 1.4) --------------------------------------------------------------
+    # Assert useAuth is imported and login() / setToken() is called after api.postLogin() /
+    # api.postRegister() so the token is never lost (fixes the run_bb39dd2be623 class of bug).
+    auth_problems: list[str] = []
+    if not any("useAuth" in t for t in src.values()):
+        auth_problems.append("useAuth is not imported — add src/hooks/useAuth.ts and wrap the app with AuthProvider")
+    for p, t in src.items():
+        if re.search(r"api\.post(Login|Register)\s*\(", t):
+            if not re.search(r"\bsetToken\s*\(", t) and not re.search(r"\blogin\s*\(", t):
+                auth_problems.append(f"{p}: calls api.postLogin/postRegister but never stores the token (setToken or useAuth.login)")
+    add("auth state", not auth_problems, "\n".join(auth_problems) or "useAuth imported and login stores the token after postLogin/postRegister")
+
+    # ---- 3D and animation usage --------------------------------------------------------------
+    # Only check files that are not part of the trusted template infrastructure.
+    TEMPLATE_FILES = {
+        "frontend/src/components/ui.tsx",
+        "frontend/src/components/ThreeCanvas.tsx",
+        "frontend/src/components/AnimatedElement.tsx",
+        "frontend/src/lib/useAction.ts",
+        "frontend/src/lib/useAsync.ts",
+        "frontend/src/lib/useHashRoute.ts",
+        "frontend/src/lib/useThreeScene.ts",
+        "frontend/src/jsx.d.ts",
+        "frontend/src/main.tsx",
+        "frontend/src/styles.css",
+    }
+    model_files = {p: t for p, t in src.items() if p not in TEMPLATE_FILES}
+
+    three_d = [p for t in model_files.values() for p in [t] if re.search(r"\bTHREE\b|\bnew THREE\.|from ['\"]three['\"]", t)]
+    raw_canvas = [p for t in model_files.values() for p in [t] if re.search(r"<canvas\b", t)]
+    three_canvas_import = any("ThreeCanvas" in t for t in model_files.values())
+    uses_three = any(re.search(r"@react-three/fiber|@react-three/drei|useThree|useFrame", t) for t in model_files.values())
+    uses_framer = any(re.search(r"from ['\"]framer-motion['\"]|import.*motion.*from", t) for t in model_files.values())
+    # Also check template ThreeCanvas.tsx itself for proper height
+    three_canvas_tmpl = src.get("frontend/src/components/ThreeCanvas.tsx", "")
+
+    three_d_problems: list[str] = []
+    if three_d:
+        three_d_problems.append(
+            "Do not import THREE globals or use `new THREE.Scene()` — use <ThreeCanvas> and React Three Fiber declaratively"
+        )
+    if raw_canvas and not three_canvas_import:
+        three_d_problems.append(
+            "Raw <canvas> found without <ThreeCanvas> wrapper — use the template's ThreeCanvas component"
+        )
+    if uses_three and not three_canvas_import:
+        three_d_problems.append(
+            "Uses React Three Fiber but does not import <ThreeCanvas> from '@/components/ThreeCanvas'"
+        )
+    # Canvas height check: a <ThreeCanvas> JSX usage needs an explicit height style
+    if uses_three or three_canvas_import:
+        for p, t in model_files.items():
+            if re.search(r"<ThreeCanvas\b", t) and not re.search(r"height\s*:\s*['\"]?\d+", t):
+                three_d_problems.append(f"{p}: <ThreeCanvas> needs an explicit height (e.g. style={{ height: '400px' }})")
+        # Also validate the template component itself
+        if "<ThreeCanvas" in three_canvas_tmpl and not re.search(r"height\s*:\s*['\"]?\d+", three_canvas_tmpl):
+            three_d_problems.append(
+                "frontend/src/components/ThreeCanvas.tsx: <ThreeCanvas> needs an explicit default height"
+            )
+
+    framer_problems: list[str] = []
+    if uses_framer:
+        # Check for inline variants (anti-pattern)
+        for p, t in model_files.items():
+            if re.search(r"variants\s*=\s*\{\{", t):
+                framer_problems.append(f"{p}: inline variants object — define variants outside the component")
+        # Check for layout-animating properties
+        for p, t in model_files.items():
+            for m in re.finditer(r"(width|height|top|left|margin)\s*:", t):
+                if "motion" in t or "whileHover" in t or "animate" in t:
+                    framer_problems.append(
+                        f"{p}: animating layout property {m.group(0)} — use transform/opacity instead"
+                    )
+                    break
+
+    anim_problems = three_d_problems + framer_problems
+    add("3d and animation", not anim_problems,
+        "\n".join(anim_problems[:20]) or "3D scenes use <ThreeCanvas> with lights; animations use Framer Motion correctly")
+
     # ---- toolchain -----------------------------------------------------------------------------------
     t0 = time.perf_counter()
     stamp = fe / "node_modules" / ".agentforge-deps"

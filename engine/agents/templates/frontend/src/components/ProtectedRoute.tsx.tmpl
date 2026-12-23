@@ -1,0 +1,17 @@
+import { useAuth } from "../hooks/useAuth";
+import { Alert, Spinner } from "../components/ui";
+
+/** Renders children only when the user is authenticated. While the session is being
+ *  restored from localStorage it shows a spinner; when not authenticated it shows an
+ *  info alert (the parent should navigate to the login route). */
+export function ProtectedRoute({ children }: { children: React.ReactNode }) {
+  const { isAuthenticated, pending } = useAuth();
+
+  if (pending) return <Spinner label="Loading session" />;
+
+  if (!isAuthenticated) {
+    return <Alert tone="info">Please log in to continue.</Alert>;
+  }
+
+  return <>{children}</>;
+}

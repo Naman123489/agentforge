@@ -119,7 +119,7 @@ class TaskProfile(BaseModel):
     complexity: Level
     risk: Level
     need: Need
-    preferred_slot: Slot
+    preferred_slot: Slot | None
     input_tokens_est: int = 0
     output_tokens_est: int = 0
     requires_structured_output: bool = False

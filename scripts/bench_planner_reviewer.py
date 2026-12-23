@@ -147,7 +147,7 @@ async def plan_once(candidate: str, case: dict, profile: str, trial: int) -> dic
             tasks = a.plan.tasks
             row.update(valid=not a.problems, problems=a.problems[:5], attempts=a.attempts, tasks=len(tasks),
                        backend_tasks=sum(t.owner == "backend" for t in tasks), frontend_tasks=sum(t.owner == "frontend" for t in tasks),
-                       waves=len(a.parallel_groups), open_questions=len(a.plan.open_questions),
+                       waves=len(a.parallel_groups), assumptions=len(a.plan.assumption_register),
                        requirements=len(a.plan.requirements),
                        acceptance_per_task=round(statistics.mean(len(t.acceptance_checks) for t in tasks), 2))
             validate_plan(a.plan)

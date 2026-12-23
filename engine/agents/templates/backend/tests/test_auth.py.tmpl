@@ -1,0 +1,190 @@
+"""Tests for auth endpoints. Every test starts with an empty database."""
+
+import os
+import tempfile
+import uuid
+
+import pytest
+
+os.environ["AF_DB"] = os.path.join(tempfile.mkdtemp(), "test.db")  # must be set before import
+
+from fastapi.testclient import TestClient  # noqa: E402
+
+from backend.main import app  # noqa: E402
+
+client = TestClient(app)
+
+
+@pytest.fixture(autouse=True)
+def fresh_db():
+    """Reset all tables before each test."""
+    from backend.database import get_conn
+
+    with get_conn() as conn:
+        conn.executescript(
+            "DROP TABLE IF EXISTS tasks;"
+            "DROP TABLE IF EXISTS projects;"
+            "DROP TABLE IF EXISTS tokens;"
+            "DROP TABLE IF EXISTS users;"
+        )
+        from backend.database import init_db
+
+        init_db()
+    yield
+
+
+def unique(prefix: str = "user") -> str:
+    return prefix + "_" + uuid.uuid4().hex[:8]
+
+
+def test_register_success():
+    payload = {"username": unique("user"), "email": f"{unique('u')}@example.com", "password": "password123"}
+    response = client.post("/api/auth/register", json=payload)
+    assert response.status_code == 201
+    data = response.json()
+    assert "token" in data
+    assert data["username"] == payload["username"]
+
+
+def test_register_duplicate_username():
+    payload = {"username": unique("user"), "email": f"{unique('u')}@example.com", "password": "password123"}
+    client.post("/api/auth/register", json=payload)
+    response = client.post("/api/auth/register", json=payload)
+    assert response.status_code == 409
+
+
+def test_login_success():
+    payload = {"username": unique("user"), "email": f"{unique('u')}@example.com", "password": "password123"}
+    client.post("/api/auth/register", json=payload)
+    response = client.post("/api/auth/login", json={"username": payload["username"], "password": "password123"})
+    assert response.status_code == 200
+    assert "token" in response.json()
+
+
+def test_login_wrong_password():
+    payload = {"username": unique("user"), "email": f"{unique('u')}@example.com", "password": "password123"}
+    client.post("/api/auth/register", json=payload)
+    response = client.post("/api/auth/login", json={"username": payload["username"], "password": "wrongpassword"})
+    assert response.status_code == 400
+
+
+def test_protected_endpoint_requires_token():
+    response = client.get("/api/auth/me")
+    assert response.status_code == 401
+
+
+def test_protected_endpoint_with_token():
+    payload = {"username": unique("user"), "email": f"{unique('u')}@example.com", "password": "password123"}
+    client.post("/api/auth/register", json=payload)
+    login_resp = client.post("/api/auth/login", json={"username": payload["username"], "password": "password123"})
+    token = login_resp.json()["token"]
+    response = client.get("/api/auth/me", headers={"Authorization": f"Bearer {token}"})
+    assert response.status_code == 200
+    assert response.json()["username"] == payload["username"]
+
+
+# ---- 5.2 Edge case tests: invalid enums, missing fields, wrong types -------
+
+def test_register_missing_username():
+    response = client.post("/api/auth/register", json={
+        "email": f"{unique('u')}@example.com",
+        "password": "password123",
+    })
+    assert response.status_code == 422
+
+
+def test_register_missing_password():
+    response = client.post("/api/auth/register", json={
+        "username": unique("user"),
+        "email": f"{unique('u')}@example.com",
+    })
+    assert response.status_code == 422
+
+
+def test_register_password_too_short():
+    response = client.post("/api/auth/register", json={
+        "username": unique("user"),
+        "email": f"{unique('u')}@example.com",
+        "password": "short",
+    })
+    assert response.status_code == 422
+
+
+def test_register_wrong_password_type():
+    response = client.post("/api/auth/register", json={
+        "username": unique("user"),
+        "email": f"{unique('u')}@example.com",
+        "password": 12345,
+    })
+    assert response.status_code == 422
+
+
+def test_login_missing_username():
+    response = client.post("/api/auth/login", json={"password": "password123"})
+    assert response.status_code == 422
+
+
+def test_login_wrong_username_type():
+    response = client.post("/api/auth/login", json={"username": 12345, "password": "password123"})
+    assert response.status_code == 422
+
+
+# ---- 5.3 Auth failure tests: expired token, revoked token, cross-user ------
+
+def test_expired_token():
+    """Token with expires_at in the past should be rejected with 401."""
+    payload = {"username": unique("user"), "email": f"{unique('u')}@example.com", "password": "password123"}
+    client.post("/api/auth/register", json=payload)
+    login_resp = client.post("/api/auth/login", json={"username": payload["username"], "password": "password123"})
+    token = login_resp.json()["token"]
+
+    # Expire the token directly in the database
+    from backend.database import get_conn
+    with get_conn() as conn:
+        conn.execute("UPDATE tokens SET expires_at = datetime('now', '-1 day') WHERE token = ?", (token,))
+
+    response = client.get("/api/auth/me", headers={"Authorization": f"Bearer {token}"})
+    assert response.status_code == 401
+
+
+def test_revoked_token():
+    """Revoked token (via logout) should be rejected with 401."""
+    payload = {"username": unique("user"), "email": f"{unique('u')}@example.com", "password": "password123"}
+    client.post("/api/auth/register", json=payload)
+    login_resp = client.post("/api/auth/login", json={"username": payload["username"], "password": "password123"})
+    token = login_resp.json()["token"]
+
+    # Revoke via logout
+    logout_resp = client.post("/api/auth/logout", headers={"Authorization": f"Bearer {token}"})
+    assert logout_resp.status_code in (200, 204)
+
+    # Token should now be rejected
+    response = client.get("/api/auth/me", headers={"Authorization": f"Bearer {token}"})
+    assert response.status_code == 401
+
+
+def test_cross_user_access_project():
+    """User B cannot access User A's project."""
+    # User A creates a project
+    headers_a = _auth_headers(client)
+    create_resp = client.post("/api/projects/", json={
+        "name": "Private Project",
+        "description": "Mine",
+        "color": "#ff0000",
+    }, headers=headers_a)
+    project_id = create_resp.json()["id"]
+
+    # User B tries to access it
+    headers_b = _auth_headers(client)
+    response = client.get(f"/api/projects/{project_id}", headers=headers_b)
+    assert response.status_code == 404
+
+
+def _auth_headers(client):
+    """Helper: register and login a user, return auth headers."""
+    username = unique("user")
+    email = f"{unique('u')}@example.com"
+    client.post("/api/auth/register", json={"username": username, "email": email, "password": "password123"})
+    resp = client.post("/api/auth/login", json={"username": username, "password": "password123"})
+    token = resp.json()["token"]
+    return {"Authorization": f"Bearer {token}"}

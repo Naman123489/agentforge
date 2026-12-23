@@ -83,9 +83,9 @@ def planner_reply(contract_yaml: str) -> str:
     ops = [f"{m.upper()} {p}" for p, item in spec["paths"].items() for m in item
            if m.lower() in ("get", "post", "put", "patch", "delete")]
     plan = {"project_name": "test-app", "summary": "Scripted plan for tests.", "requirements": ["the contract's features"],
-            "assumptions": [], "open_questions": [], "technology_stack": ["FastAPI", "SQLite", "React", "TypeScript", "Vite"],
+            "assumptions": [], "assumption_register": [], "technology_stack": ["FastAPI", "SQLite", "React", "TypeScript", "Vite"],
             "tasks": [{"task_id": "T1", "title": "API", "owner": "backend", "description": "Implement every endpoint.",
-                       "endpoints": ops, "dependencies": [], "acceptance_checks": ["pytest passes"], "files_allowed": ["backend/app.py"]},
+                       "endpoints": ops, "dependencies": [], "acceptance_checks": ["pytest passes"], "files_allowed": ["backend/**"]},
                       {"task_id": "T2", "title": "UI", "owner": "frontend", "description": "Pages for every endpoint.",
                        "endpoints": ops, "dependencies": [], "acceptance_checks": ["vite build passes"], "files_allowed": ["frontend/src/App.tsx"]}],
             "risks": []}

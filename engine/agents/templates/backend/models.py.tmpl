@@ -1,0 +1,119 @@
+"""Pydantic request/response schemas for the TaskFlow API.
+
+All schemas match the OpenAPI contract exactly: field names, types, enums,
+and required fields must align with contract/openapi.yaml.
+"""
+
+from datetime import datetime
+from typing import Optional
+from pydantic import BaseModel, Field, constr
+
+
+# ---- Auth schemas ----------------------------------------------------------
+class RegisterRequest(BaseModel):
+    username: constr(min_length=1, max_length=50)
+    email: constr(min_length=1, max_length=255)
+    password: constr(min_length=6, max_length=128)
+
+
+class LoginRequest(BaseModel):
+    username: constr(min_length=1, max_length=50)
+    password: constr(min_length=1, max_length=128)
+
+
+class AuthResponse(BaseModel):
+    token: str
+    username: str
+    refresh_token: Optional[str] = None
+
+
+class ErrorResponse(BaseModel):
+    detail: str
+
+
+class SuccessResponse(BaseModel):
+    ok: bool = True
+
+
+# ---- Refresh token schemas --------------------------------------------------
+class RefreshRequest(BaseModel):
+    refresh_token: str
+
+
+class RefreshResponse(BaseModel):
+    token: str
+    refresh_token: str
+
+
+# ---- Password reset schemas -------------------------------------------------
+class PasswordResetRequest(BaseModel):
+    email: constr(min_length=1, max_length=255)
+
+
+class PasswordResetConfirm(BaseModel):
+    token: str
+    new_password: constr(min_length=6, max_length=128)
+
+
+# ---- Project schemas -------------------------------------------------------
+class ProjectCreate(BaseModel):
+    name: constr(min_length=1, max_length=100)
+    description: Optional[str] = None
+    color: constr(min_length=1, max_length=20) = "#4f46e5"
+
+
+class ProjectUpdate(BaseModel):
+    name: Optional[constr(min_length=1, max_length=100)] = None
+    description: Optional[str] = None
+    color: Optional[constr(min_length=1, max_length=20)] = None
+
+
+class ProjectResponse(BaseModel):
+    id: int
+    name: str
+    description: Optional[str]
+    color: str
+    owner_id: int
+    created_at: datetime
+
+
+# ---- Task schemas ----------------------------------------------------------
+class TaskCreate(BaseModel):
+    title: constr(min_length=1, max_length=200)
+    description: Optional[str] = None
+    status: str = "todo"  # todo | in_progress | done
+    priority: str = "medium"  # low | medium | high
+    due_date: Optional[str] = None  # ISO date string
+    project_id: int
+    assignee_id: Optional[int] = None
+
+
+class TaskUpdate(BaseModel):
+    title: Optional[constr(min_length=1, max_length=200)] = None
+    description: Optional[str] = None
+    status: Optional[str] = None
+    priority: Optional[str] = None
+    due_date: Optional[str] = None
+    project_id: Optional[int] = None
+    assignee_id: Optional[int] = None
+
+
+class TaskResponse(BaseModel):
+    id: int
+    title: str
+    description: Optional[str]
+    status: str
+    priority: str
+    due_date: Optional[str]
+    project_id: int
+    assignee_id: Optional[int]
+    created_at: datetime
+    updated_at: datetime
+
+
+# ---- Stats schemas ---------------------------------------------------------
+class StatsSummary(BaseModel):
+    total_tasks: int
+    completed_tasks: int
+    overdue_tasks: int
+    by_priority: dict

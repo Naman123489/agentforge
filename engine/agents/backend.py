@@ -18,12 +18,13 @@ from engine.prompts import compose
 
 import asyncio
 import fnmatch
+import json
 import re
 from pathlib import Path, PurePosixPath
 
 import yaml
 
-from ..router import ModelRouter, RouterStopped
+from ..router import ModelRouter, RouterStopped, Slot
 from ..schemas import BuildResult, CheckResult, ContractChangeRequest, TaskAssignment
 from .backend_checks import run_backend_checks
 from .contract import Contract, contract_problems, load_contract
@@ -130,11 +131,160 @@ def parse_output(text: str) -> tuple[dict[str, str], str, ContractChangeRequest 
         (parse_ccr(ccr.group(1)) if ccr else None)
 
 
+# =====================================================================
+# Phase 6.2: Failure Memory
+# =====================================================================
+
+class FailureMemory:
+    """Persistent failure memory across retries within a run.
+
+    Stores structured failure records so that subsequent model calls can
+    learn from what was tried and what went wrong. Stored as JSON in
+    <workspace>/.agentforge/failure_memory.json.
+    """
+
+    def __init__(self, log_dir: Path):
+        self.log_dir = log_dir
+        self.path = log_dir / "failure_memory.json"
+        self.records: list[dict] = []
+        self._load()
+
+    def _load(self) -> None:
+        if self.path.exists():
+            try:
+                self.records = json.loads(self.path.read_text(encoding="utf-8"))
+            except (json.JSONDecodeError, OSError):
+                self.records = []
+
+    def save(self) -> None:
+        self.log_dir.mkdir(parents=True, exist_ok=True)
+        self.path.write_text(json.dumps(self.records, indent=2), encoding="utf-8")
+
+    def record(self, iteration: int, checks: list[CheckResult], model: str, files_changed: list[str]) -> None:
+        """Record a failed iteration's details."""
+        failing = [c for c in checks if not c.passed]
+        record = {
+            "iteration": iteration,
+            "model": model,
+            "failing_checks": [
+                {"name": c.name, "log": c.log[-2000:] if c.log else ""}
+                for c in failing
+            ],
+            "files_changed": files_changed,
+        }
+        self.records.append(record)
+        self.save()
+
+    def format_for_prompt(self) -> str:
+        """Format all recorded failures into a prompt-friendly summary."""
+        if not self.records:
+            return ""
+        lines = ["## Previous failures (learn from these, do not repeat the same mistakes):"]
+        for rec in self.records:
+            lines.append(f"\n### Iteration {rec['iteration']} (model: {rec['model']})")
+            lines.append(f"Files changed: {', '.join(rec['files_changed']) or '(none)'}")
+            for fc in rec["failing_checks"]:
+                lines.append(f"- Check '{fc['name']}' FAILED:")
+                lines.append(f"  {fc['log'][-1500:]}")
+        lines.append("\nAvoid repeating the same root causes. If a fix was already tried and failed, try a different approach.")
+        return "\n".join(lines)
+
+
+# =====================================================================
+# Phase 6.3: Complexity-Aware Model Selection
+# =====================================================================
+
+def analyze_contract_complexity(contract: Contract) -> dict:
+    """Analyze an OpenAPI contract and return complexity metrics.
+
+    Returns dict with:
+      - endpoint_count: total number of paths
+      - table_count: estimated number of database tables
+      - has_auth: whether any endpoint requires bearer auth
+      - has_foreign_keys: whether relationships between resources exist
+      - complexity_score: 0-100 composite score
+      - recommended_slot: "A" for complex, "B" for simple
+    """
+    endpoints = getattr(contract, "endpoints", None) or contract.raw.get("paths", {})
+    if isinstance(endpoints, dict):
+        endpoint_list = []
+        for path, methods in endpoints.items():
+            if isinstance(methods, dict):
+                for method in methods:
+                    endpoint_list.append((method.upper(), path))
+    else:
+        endpoint_list = [(ep.method.upper(), ep.path) for ep in endpoints]
+
+    endpoint_count = len(endpoint_list)
+    auth_endpoints = sum(1 for m, p in endpoint_list if _requires_auth(contract, p))
+    unique_resources = len(set(p.rstrip("/").split("/")[-1] for _, p in endpoint_list if p != "/api/health"))
+
+    table_count = max(unique_resources, 1)
+    has_auth = auth_endpoints > 0
+    has_foreign_keys = table_count > 1 and has_auth
+
+    complexity_score = min(100, int(
+        (endpoint_count / 25) * 40 +
+        (1 if has_auth else 0) * 20 +
+        (table_count / 5) * 20 +
+        (1 if has_foreign_keys else 0) * 20
+    ))
+
+    recommended_slot = "A" if complexity_score >= 60 else "B"
+
+    return {
+        "endpoint_count": endpoint_count,
+        "table_count": table_count,
+        "has_auth": has_auth,
+        "has_foreign_keys": has_foreign_keys,
+        "complexity_score": complexity_score,
+        "recommended_slot": recommended_slot,
+    }
+
+
+def _requires_auth(contract: Contract, path: str) -> bool:
+    """Check if a path requires bearer auth."""
+    try:
+        raw = contract.raw
+        paths = raw.get("paths", {})
+        path_methods = paths.get(path, {})
+        for method, details in path_methods.items():
+            if isinstance(details, dict) and "security" in details:
+                return True
+        return False
+    except Exception:
+        return False
+
+
+# =====================================================================
+# Phase 6.5: Template Library
+# =====================================================================
+
+TEMPLATE_VARIANTS = {
+    "simple_crud": "templates/backend",
+    "relational_saas": "templates/backend",
+    "multi_tenant": "templates/backend",
+}
+
+
+def select_template_variant(complexity: dict) -> str:
+    """Choose template variant based on contract complexity."""
+    score = complexity["complexity_score"]
+    if score >= 70:
+        return "multi_tenant"
+    elif score >= 40:
+        return "relational_saas"
+    else:
+        return "simple_crud"
+
+
 class BackendAgent:
-    def __init__(self, router: ModelRouter, runner: Runner | None = None, max_iterations: int = 4):
+    def __init__(self, router: ModelRouter, runner: Runner | None = None, max_iterations: int = 8):
         self.router = router
         self.runner = runner or default_runner()
         self.max_iterations = max_iterations
+        self.failure_memory: FailureMemory | None = None
+        self.contract_complexity: dict | None = None
 
     async def run(self, task: TaskAssignment, workspace_root: Path) -> BuildResult:
         root = Path(workspace_root)
@@ -153,22 +303,45 @@ class BackendAgent:
             result.notes = ["contract rejected by validation: " + "; ".join(problems)]
             return result
 
+        # Phase 6.2: Initialize failure memory
+        log_dir = root / ".agentforge"
+        log_dir.mkdir(parents=True, exist_ok=True)
+        self.failure_memory = FailureMemory(log_dir)
+
+        # Phase 6.3: Analyze contract complexity and select slot/template
+        self.contract_complexity = analyze_contract_complexity(contract)
+        template_variant = select_template_variant(self.contract_complexity)
+        recommended_slot_str = self.contract_complexity["recommended_slot"]
+        recommended_slot = Slot.A if recommended_slot_str == "A" else Slot.B
+        result.notes.append(
+            f"contract complexity: score={self.contract_complexity['complexity_score']}, "
+            f"endpoints={self.contract_complexity['endpoint_count']}, "
+            f"tables={self.contract_complexity['table_count']}, "
+            f"auth={self.contract_complexity['has_auth']}, "
+            f"fk={self.contract_complexity['has_foreign_keys']}, "
+            f"recommended_slot={recommended_slot_str}, template={template_variant}"
+        )
+
         failing = [CheckResult(name="reviewer", passed=False, log=t) for t in task.reviewer_failures]
         changed: dict[str, str] = {}
-        if not (root / "backend" / "app.py").exists():  # toolkit tip: start builders from a known-good skeleton
-            for tmpl in sorted(TEMPLATES.glob("*.tmpl")):
-                rel = f"backend/{tmpl.stem}"
+        if not (root / "backend" / "main.py").exists():  # toolkit tip: start builders from a known-good skeleton
+            for tmpl in sorted(TEMPLATES.glob("**/*.tmpl")):
+                rel = f"backend/{tmpl.relative_to(TEMPLATES).with_suffix('')}"
                 body = tmpl.read_text(encoding="utf-8").replace("{title}", contract.title or "API")
+                (root / rel).parent.mkdir(parents=True, exist_ok=True)
                 (root / rel).write_text(body, encoding="utf-8", newline="\n")
                 changed[rel] = "created"
         best: tuple[float, dict[str, str], list[CheckResult]] | None = None  # (score, files, checks)
         try:
             for i in range(self.max_iterations):
                 result.iterations = i + 1
+                # Phase 6.3: Pass recommended slot to router on first attempt
                 res = await self.router.call(
                     "backend", self._messages(task, contract, root, failing),
                     task_type="code_backend" if not failing else ("debug" if i == 0 else "test_repair"),
-                    failed_attempts=task.failed_attempts + i, stage_id=task.stage_id)
+                    failed_attempts=task.failed_attempts + i, stage_id=task.stage_id,
+                    preferred_slot=recommended_slot if i == 0 else None,
+                )
                 result.tokens += res.input_tokens + res.output_tokens
                 if res.cost_usd is None:
                     result.unpriced_calls += 1
@@ -210,6 +383,8 @@ class BackendAgent:
                     result.checks, result.status = checks, "done"
                     break
                 score = _score(checks)
+                # Phase 6.2: Record failure in memory
+                self.failure_memory.record(i + 1, checks, model, list(changed.keys()))
                 if best is None or score >= best[0]:
                     best = (score, _snapshot_files(root), checks)
                     result.checks = checks
@@ -243,10 +418,30 @@ class BackendAgent:
                      "Output every file you change in full.\n\n"
                      + "\n\n".join(f"## {c.name}\n{c.log[-3500:]}" for c in failing))
         else:
-            user += ("\n\nComplete the starter template: implement every contract endpoint in backend/app.py and "
-                     "tests for each in backend/test_app.py. Output both files in full.")
+            user += ("\n\nComplete the starter template: implement every contract endpoint in backend/routers/ and "
+                     "tests for each in backend/tests/. Output all files in full.")
         user += ("\n\nDo not explain or plan in prose. Start your reply directly with a line like "
-                 "'=== FILE: backend/app.py ===' and output only file blocks (and the optional notes).")
+                 "'=== FILE: backend/main.py ===' and output only file blocks (and the optional notes).")
+
+        # Phase 6.2: Append failure memory to prompt
+        if self.failure_memory:
+            memory_text = self.failure_memory.format_for_prompt()
+            if memory_text:
+                user += "\n\n" + memory_text
+
+        # Phase 6.3: Append complexity hints
+        if self.contract_complexity:
+            cx = self.contract_complexity
+            user += (
+                f"\n\n## Contract complexity hints\n"
+                f"- Endpoints: {cx['endpoint_count']} (complexity score: {cx['complexity_score']}/100)\n"
+                f"- Estimated tables: {cx['table_count']}\n"
+                f"- Auth required: {cx['has_auth']}\n"
+                f"- Foreign keys expected: {cx['has_foreign_keys']}\n"
+                f"- Recommended model slot: {cx['recommended_slot']}\n"
+                f"Use Slot A (premium) for relational/security logic, Slot B (standard) for routine CRUD."
+            )
+
         return [{"role": "system", "content": compose("backend").text}, {"role": "user", "content": user}]
 
     def _snapshot(self, root: Path, limit: int = 60_000) -> str:

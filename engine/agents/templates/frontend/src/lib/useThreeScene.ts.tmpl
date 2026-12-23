@@ -1,0 +1,60 @@
+/** Hook for declarative 3D scene helpers.
+ *
+ * Provides common Three.js primitives and lights as React Three Fiber JSX.
+ *
+ * Usage:
+ *   import { Box, Sphere, AmbientLight, PointLight } from "@/lib/useThreeScene";
+ *   <ThreeCanvas>
+ *     <AmbientLight intensity={0.5} />
+ *     <PointLight position={[10, 10, 10]} intensity={1} />
+ *     <Box position={[-2, 0, 0]} color="#ef4444" />
+ *     <Sphere position={[2, 0, 0]} color="#10b981" radius={1} />
+ *   </ThreeCanvas>
+ */
+import { BoxGeometry, MeshStandardMaterial, Mesh, SphereGeometry, type ColorRepresentation } from "three";
+import { type ReactNode } from "react";
+
+export function Box({ position = [0, 0, 0], color = "#4f46e5", args = [1, 1, 1], children }: {
+  position?: [number, number, number];
+  color?: ColorRepresentation;
+  args?: [number, number, number];
+  children?: ReactNode;
+}) {
+  return (
+    <mesh position={position}>
+      <boxGeometry args={args} />
+      <meshStandardMaterial color={color} />
+      {children}
+    </mesh>
+  );
+}
+
+export function Sphere({ position = [0, 0, 0], color = "#4f46e5", radius = 1, children }: {
+  position?: [number, number, number];
+  color?: ColorRepresentation;
+  radius?: number;
+  children?: ReactNode;
+}) {
+  return (
+    <mesh position={position}>
+      <sphereGeometry args={[radius, 32, 32]} />
+      <meshStandardMaterial color={color} />
+      {children}
+    </mesh>
+  );
+}
+
+export function AmbientLight({ intensity = 0.5, color = "#ffffff" }: {
+  intensity?: number;
+  color?: string;
+}) {
+  return <ambientLight intensity={intensity} color={color} />;
+}
+
+export function PointLight({ position = [10, 10, 10], intensity = 1, color = "#ffffff" }: {
+  position?: [number, number, number];
+  intensity?: number;
+  color?: string;
+}) {
+  return <pointLight position={position} intensity={intensity} color={color} />;
+}

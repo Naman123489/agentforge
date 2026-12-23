@@ -16,8 +16,14 @@ Fixed stack (the project already contains it; do not add dependencies - package.
   src/lib/useAction.ts (form submits / buttons: const save = useAction((b: XRequest) => api.postX(b));
     const out = await save.run(body); if (out) {...}  -> save.pending, save.error (a string), save.status, save.done;
     also errorMessage(e) and errorStatus(e) for any caught error).
-  These shared files (ui.tsx, lib/*) are part of the template: import them, do not rewrite them. Put new
-  components in new files.
+  src/context/AuthContext.tsx + src/hooks/useAuth.ts (auth state: wrap the app with <AuthProvider> in App.tsx;
+    const { user, isAuthenticated, login, logout } = useAuth(); call login({token, username}) right after
+    api.postLogin() / api.postRegister() succeeds so the token is stored in localStorage; the generated client
+    sends it automatically on protected calls and clears it on 401).
+  src/components/ProtectedRoute.tsx (route guard: <ProtectedRoute><PlayPage /></ProtectedRoute> renders children
+    only when isAuthenticated; shows a spinner while pending and an info alert when not logged in).
+  These shared files (ui.tsx, lib/*, context/*, hooks/*, components/ProtectedRoute.tsx) are part of the template:
+  import them, do not rewrite them. Put new components in new files.
 - Structure: src/App.tsx (shell: header, navigation, routes), src/pages/*.tsx (one per screen),
   src/components/*.tsx (reusable pieces). Do not put the whole app in one file.
 

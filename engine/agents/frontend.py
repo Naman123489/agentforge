@@ -42,6 +42,18 @@ SKIP_DIRS = {"node_modules", "dist", ".vite"}
 # backward compatibility; agents compose the active version per call.
 SYSTEM_PROMPT = compose("frontend", "v1").text
 
+# 3D / animation feature keywords in the user request or contract: when present, the frontend
+# uses prompt version v3 (Three.js + Framer Motion modules) and gets extra iterations.
+_3D_KEYWORDS = ("3d", "three.js", "react-three", "webgl", "three-dimensional", "3d scene", "3d model",
+                "framer motion", "animation", "animated", "motion", "parallax", "particle")
+
+
+def _needs_3d_animation(instructions: str, contract) -> bool:
+    """Detect if the request asks for 3D or animation features."""
+    text = (instructions or "").lower()
+    text += " " + (contract.prompt_text() or "").lower()
+    return any(k in text for k in _3D_KEYWORDS)
+
 
 def _truncated_file(text: str) -> str | None:
     """Path of the last file block if the answer ended before its END marker (model hit its output limit)."""
@@ -106,7 +118,7 @@ def product_name(api_title: str | None) -> str:
 
 
 class FrontendAgent:
-    def __init__(self, router: ModelRouter, runner: Runner | None = None, max_iterations: int = 4,
+    def __init__(self, router: ModelRouter, runner: Runner | None = None, max_iterations: int = 8,
                  on_progress: Callable[[str, str], None] | None = None):
         self.router = router
         self.runner = runner or default_runner()
@@ -142,6 +154,12 @@ class FrontendAgent:
             result.notes = ["contract rejected by validation: " + "; ".join(problems)]
             return result
 
+        # Detect 3D/animation needs: use prompt v3 and extra iterations.
+        use_3d = _needs_3d_animation(task.instructions, contract)
+        if use_3d:
+            self.max_iterations = max(self.max_iterations, 10)
+            result.notes.append("3D/animation features detected: using prompt v3 and extra iterations")
+
         changed: set[str] = set()
         fe = root / "frontend"
         if not (fe / "package.json").exists():  # preserve an existing frontend; scaffold only an empty one
@@ -171,7 +189,7 @@ class FrontendAgent:
                 self._progress("repair" if failing else "implement",
                                f"Attempt {i + 1}: " + (f"fixing {', '.join(c.name for c in failing)}" if failing else "writing pages and components"))
                 res = await self.router.call(
-                    "frontend", self._messages(task, contract, root, failing),
+                    "frontend", self._messages(task, contract, root, failing, use_3d),
                     task_type="code_frontend" if not failing else ("debug" if i == 0 else "test_repair"),
                     failed_attempts=task.failed_attempts + i, stage_id=task.stage_id, output_tokens_est=12_000)
                 result.tokens += res.input_tokens + res.output_tokens
@@ -253,7 +271,8 @@ class FrontendAgent:
         return result
 
     # ---- helpers -----------------------------------------------------------------------------------------
-    def _messages(self, task: TaskAssignment, contract: Contract, root: Path, failing: list[CheckResult]) -> list[dict]:
+    def _messages(self, task: TaskAssignment, contract: Contract, root: Path, failing: list[CheckResult],
+                  use_3d: bool = False) -> list[dict]:
         gen = generate_client(contract)
         types = gen[gen.find("export interface"):gen.find("export const api")] if "export interface" in gen else ""
         current = "\n\n".join(f"=== FILE: {p} ===\n{t}\n=== END FILE ===" for p, t in _fe_files(root).items()
@@ -270,9 +289,15 @@ class FrontendAgent:
         else:
             user += ("\n\nReplace the starter App.tsx and build the complete frontend: pages, components, navigation, "
                      "forms and data views for every operation above.")
+        if use_3d:
+            user += ("\n\nThis app uses 3D and/or animation features. Use <ThreeCanvas> from '@/components/ThreeCanvas' "
+                     "for WebGL scenes, Box/Sphere/AmbientLight/PointLight from '@/lib/useThreeScene' for 3D content, "
+                     "and MotionCard/MotionButton/MotionList/fadeIn/staggerContainer from '@/components/AnimatedElement' "
+                     "for Framer Motion animations. Follow the 3D and animation rules in your system prompt.")
         user += ("\n\nDo not explain or plan in prose. Start your reply directly with a line like "
                  "'=== FILE: frontend/src/App.tsx ===' and output only file blocks (and the optional notes).")
-        system = compose("frontend").text.replace("{product}", product_name(contract.title))
+        version = "v3" if use_3d else "v1"
+        system = compose("frontend", version).text.replace("{product}", product_name(contract.title))
         return [{"role": "system", "content": system}, {"role": "user", "content": user}]
 
     @staticmethod

@@ -1,0 +1,4 @@
+-- 003_add_auth_features: Remove password reset table (role/token columns are additive and safe to keep)
+DROP INDEX IF EXISTS idx_password_resets_user_id;
+DROP INDEX IF EXISTS idx_password_resets_token;
+DROP TABLE IF EXISTS password_resets;

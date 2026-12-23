@@ -23,8 +23,23 @@ modules = ["frontend/identity", "frontend/fixed_stack", "frontend/typescript_pit
            "frontend/design", "frontend/quality_v2", "shared/security_baseline", "frontend/output_format",
            "frontend/contract_change"]
 
+# Frontend v3: 3D and animation capability (Three.js + React Three Fiber + Framer Motion).
+[frontend.v3]
+modules = ["frontend/identity", "frontend/fixed_stack", "frontend/typescript_pitfalls", "frontend/product_requirements",
+           "frontend/design", "frontend/quality_v2", "frontend/three_d", "frontend/animations",
+           "shared/security_baseline", "frontend/output_format", "frontend/contract_change"]
+
 [planner.v1]
 modules = ["planner/identity", "planner/plan_fields", "planner/openapi_rules"]
 
 [planner.v2]
 modules = ["planner/identity", "planner/plan_fields", "planner/openapi_rules", "planner/self_check_v2"]
+
+# Two-pass contract generation (Change A). draft_v1 produces a preliminary contract + plan, flagging
+# ambiguities as open_questions. refine_v1 resolves those questions and emits the final validated contract.
+# Referenced by engine/planner/agent.py for the two-pass code path; single-pass v1/v2 is the fallback.
+[planner.draft_v1]
+modules = ["planner/identity", "planner/draft_rules"]
+
+[planner.refine_v1]
+modules = ["planner/identity", "planner/refine_rules"]

@@ -1,0 +1,35 @@
+"""Database connection and schema for the TaskFlow API.
+
+Handles SQLite connection management, table creation, and index definitions.
+"""
+
+import os
+import sqlite3
+from contextlib import contextmanager
+from pathlib import Path
+
+DB_PATH = os.environ.get("AF_DB", str(Path(__file__).resolve().parent / "app.db"))
+
+@contextmanager
+def get_conn():
+    """Usage: with get_conn() as conn: conn.execute(...). Commits on success, always closes."""
+    conn = sqlite3.connect(DB_PATH, timeout=10)
+    conn.row_factory = sqlite3.Row
+    # Enable foreign key constraints
+    conn.execute("PRAGMA foreign_keys = ON")
+    try:
+        yield conn
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def init_db():
+    """Run pending migrations to bring schema up to date."""
+    from backend.migration_runner import run_migrations
+
+    run_migrations()
+
+
+# Initialize on import
+init_db()

@@ -42,11 +42,23 @@ def reply(**changes) -> str:
     return json.dumps(d)
 
 
-def test_generates_validated_artifacts_on_the_premium_slot(tmp_path):
+def test_generates_validated_artifacts_on_routine_slot_b(tmp_path):
     r, cfg, events = make(FakeClient(default=ok(GOOD)))
     a = run(PlannerAgent(r).plan("Build an arcade", "s1"))
     assert a.problems == [] and a.attempts == 1
-    assert a.models_used == [cfg.slot(Slot.A).model_id]  # planning is routed to slot A by policy
+    # Routine contract drafting is downselected to Slot B (Nemotron-3-Super) by Change 4.6.
+    # Router escalates to Slot A (Ultra) only on repeated validation failures.
+    assert a.models_used == [cfg.slot(Slot.B).model_id]
+    assert [e for e in events if e["type"] == "route_decision"][0]["data"]["task"]["agent"] == "planner"
+    assert a.parallel_groups == [["T1", "T2"]]  # backend and frontend build in parallel
+    assert a.task_assignments[0] == {**a.task_assignments[0], "stage_id": "T1", "agent": "backend",
+                                     "contract_ref": "contract/openapi.yaml"}
+    assert "export interface" in a.types_ts
+    write_artifacts(tmp_path, a)
+    assert load_contract(tmp_path / "contract/openapi.yaml").endpoints  # the Backend agent's loader accepts it
+    assert json.loads((tmp_path / "plan.json").read_text())["parallel_groups"] == [["T1", "T2"]]
+    assert {"plan.json", "types.ts", "task_assignments.json"} <= {p.name for p in tmp_path.iterdir()}
+    assert "POST /api/register" in tasks_brief(a, "backend") and "T2" not in tasks_brief(a, "backend")
     assert [e for e in events if e["type"] == "route_decision"][0]["data"]["task"]["agent"] == "planner"
     assert a.parallel_groups == [["T1", "T2"]]  # backend and frontend build in parallel
     assert a.task_assignments[0] == {**a.task_assignments[0], "stage_id": "T1", "agent": "backend",
@@ -94,23 +106,56 @@ def test_invalid_openapi_is_reported():
 def test_malformed_then_invalid_replies_are_re_asked_with_validator_findings():
     client = FakeClient(default=ok(GOOD))
     r, cfg, _ = make(client)
-    client.script(cfg.slot(Slot.A).model_id, ok("Sure! Here is the plan in prose."),
+    # Downselected to Slot B for routine drafting; scripts target Slot B model.
+    client.script(cfg.slot(Slot.B).model_id, ok("Sure! Here is the plan in prose."),
                   ok(reply(plan__tasks__1__dependencies=["T1"])))
     a = run(PlannerAgent(r).plan("Build an arcade", "s1"))
-    # Each problem is re-asked with the exact finding: first the unparseable prose, then the plan-rule violation.
+    # Two-pass flow: draft re-asked on unparseable reply (Slot B), then refine receives the draft
+    # with the dependency issue (Slot B again, default returns GOOD).
+    # 2 draft attempts + 1 refine attempt = 3 total.
     assert a.problems == [] and a.attempts == 3
-    assert not any("response_format" in c for c in client.calls)  # plain mode (JSON mode hurt Super, see agent.py)
-    second, third = client.calls[1]["messages"][-1]["content"], client.calls[2]["messages"][-1]["content"]
-    assert "no JSON object" in second and "frontend task depends on backend task T1" in third
+    assert not any("response_format" in c for c in client.calls)  # plain mode
+    # All calls went to Slot B (downselected); verify the model used.
+    assert all(c["model"] == cfg.slot(Slot.B).model_id for c in client.calls)
+    second = client.calls[1]["messages"][-1]["content"]
+    third = client.calls[2]["messages"][-1]["content"]
+    assert "no JSON object" in second  # draft re-ask on unparseable prose
+    # refine call contains the draft plan with the backend-dependency issue in its JSON
+    assert '"dependencies": ["T1"]' in third and "REFINE pass" in third
 
 
 def test_gives_up_after_max_attempts():
     r, _, _ = make(FakeClient(default=ok("not json")))
     with pytest.raises(PlannerFailed, match="3 attempts"):
-        run(PlannerAgent(r).plan("x", "s1"))
+        run(PlannerAgent(r).plan("Build an arcade game with scores", "s1"))  # long enough to pass lint
     r, _, _ = make(FakeClient(default=ok(reply(openapi_spec__openapi="3.0.0"))))
-    a = run(PlannerAgent(r).plan("x", "s1"))  # parseable but invalid: returned with problems, never as valid
-    assert a.problems and a.attempts == 3
+    a = run(PlannerAgent(r).plan("Build an arcade game with scores", "s1"))  # parseable but invalid: draft + refine each fail, then fallback fails
+    # Two-pass: 1 draft attempt (parseable, invalid spec) + 3 refine attempts (all rejected) = 4 total attempts.
+    assert a.problems and a.attempts == 4
+
+
+def test_preflight_lint_rejects_empty_request():
+    r, _, _ = make(FakeClient(default=ok(GOOD)))
+    with pytest.raises(PlannerFailed, match="empty"):
+        run(PlannerAgent(r).plan("", "s1"))
+
+
+def test_preflight_lint_rejects_whitespace_request():
+    r, _, _ = make(FakeClient(default=ok(GOOD)))
+    with pytest.raises(PlannerFailed, match="empty"):
+        run(PlannerAgent(r).plan("   \n\t  ", "s1"))
+
+
+def test_preflight_lint_rejects_too_short_request():
+    r, _, _ = make(FakeClient(default=ok(GOOD)))
+    with pytest.raises(PlannerFailed, match="too short"):
+        run(PlannerAgent(r).plan("x", "s1"))
+
+
+def test_preflight_lint_passes_valid_short_request():
+    r, _, _ = make(FakeClient(default=ok(GOOD)))
+    a = run(PlannerAgent(r).plan("todo list", "s1"))  # 9 chars, valid resource word
+    assert a.problems == []
 
 
 def test_router_fallback_and_timeout_reach_the_planner():

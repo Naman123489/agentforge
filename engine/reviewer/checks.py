@@ -5,10 +5,12 @@ import json
 import re
 import sys
 from pathlib import Path
+from typing import Any
 
 from .backend_health import run_backend_health_check
 from .check_runner import run_check
 from .config import DEFAULT_POLICY
+from .e2e_auth import AUTH_BOOTSTRAP, _find_auth_endpoints, run_e2e_auth_flow
 from .schemas import InternalCheckResult
 
 
@@ -379,13 +381,143 @@ def run_project_checks(workspace, policy=None, timeout=120):
                     f"Could not read frontend configuration: {exc}",
                 )
 
-    # Explicitly advisory until end-to-end orchestration is implemented.
-    missing(
-        "integration_e2e",
-        "End-to-end test orchestration is not implemented.",
-    )
+    # ---- integration_e2e: E2E auth token-flow verification (Change A) ----
+    # Primary gate: register -> login -> protected(with token) ->
+    # protected(without token) against the live generated backend.
+    contract_path = workspace / "contract" / "openapi.yaml"
+    if contract_path.is_file():
+        try:
+            import yaml
+
+            spec = yaml.safe_load(
+                contract_path.read_text(encoding="utf-8")
+            )
+        except (OSError, ValueError):
+            spec = None
+    else:
+        spec = None
+
+    if spec:
+        e2e_cmd = [
+            sys.executable,
+            "-c",
+            (
+                "import sys, yaml; "
+                "sys.path.insert(0, '.'); "
+                "from engine.reviewer.e2e_auth import run_e2e_auth_flow; "
+                "from pathlib import Path; "
+                "spec = yaml.safe_load(Path(sys.argv[2]).read_text()); "
+                "passed, msg = run_e2e_auth_flow(Path(sys.argv[1]), spec); "
+                "print(msg); sys.exit(0 if passed else 1)"
+            ),
+            str(workspace),
+            str(contract_path),
+        ]
+        results.append(
+            run_check("integration_e2e", e2e_cmd, workspace,
+                      timeout=timeout, required=True)
+        )
+    else:
+        missing(
+            "integration_e2e",
+            "Cannot run E2E auth flow: contract/openapi.yaml is missing or invalid.",
+        )
 
     return results
+
+
+# ---- auth_contract: prerequisite consumability validation (Change C) ----
+def _validate_auth_contract(spec: dict[str, Any]) -> list[str]:
+    """Validate that the OpenAPI contract is frontend-consumable for auth.
+
+    Checks:
+      1. components.securitySchemes.bearer exists (type http, scheme bearer).
+      2. At least one POST register endpoint exists.
+      3. At least one POST login endpoint exists.
+      4. Register/login do not require auth (security: []).
+      5. components.schemas.AuthResponse exists with token + username fields.
+      6. If any protected endpoint exists, bearer security is defined.
+
+    Returns a list of problem strings, or [] when the contract is consumable.
+    """
+    problems: list[str] = []
+    paths = spec.get("paths") or {}
+    components = spec.get("components") or {}
+    security_schemes = components.get("securitySchemes") or {}
+    schemas = components.get("schemas") or {}
+
+    # 1. Bearer security scheme must be declared.
+    bearer = security_schemes.get("bearer")
+    if not bearer or bearer.get("type") != "http" or bearer.get("scheme") != "bearer":
+        problems.append(
+            "components.securitySchemes.bearer (type http, scheme bearer) is missing"
+        )
+
+    # 2./3. Register and login endpoints.
+    has_register = False
+    has_login = False
+
+    for path, item in paths.items():
+        if not isinstance(path, str) or not isinstance(item, dict):
+            continue
+        for method, op in item.items():
+            if method.lower() not in ("get", "post", "put", "patch", "delete"):
+                continue
+            if not isinstance(op, dict):
+                continue
+            m = method.upper()
+            if m != "POST":
+                continue
+            if not AUTH_BOOTSTRAP.match(path):
+                continue
+            path_lower = path.lower()
+            if "register" in path_lower or "signup" in path_lower or "sign-up" in path_lower:
+                has_register = True
+                # 4. Register must not require a token.
+                op_security = op.get("security")
+                if op_security is not None and op_security not in ([{}], []):
+                    problems.append(
+                        f"POST {path}: register requires auth (set security: [])"
+                    )
+            elif "login" in path_lower or path.rstrip("/").endswith("/token"):
+                has_login = True
+                # 4. Login must not require a token.
+                op_security = op.get("security")
+                if op_security is not None and op_security not in ([{}], []):
+                    problems.append(
+                        f"POST {path}: login requires auth (set security: [])"
+                    )
+
+    if not has_register:
+        problems.append("No POST register endpoint found (e.g. POST /api/auth/register)")
+    if not has_login:
+        problems.append("No POST login endpoint found (e.g. POST /api/auth/login)")
+
+    # 5. AuthResponse schema must exist with token + username.
+    auth_response = schemas.get("AuthResponse")
+    if not isinstance(auth_response, dict):
+        problems.append("components.schemas.AuthResponse is missing")
+    else:
+        props = auth_response.get("properties") or {}
+        if "token" not in props:
+            problems.append("AuthResponse is missing 'token' field")
+        if "username" not in props:
+            problems.append("AuthResponse is missing 'username' field")
+
+    # 6. If there are protected endpoints, bearer security must be defined.
+    has_protected = any(
+        isinstance(op, dict) and op.get("security")
+        for item in paths.values()
+        if isinstance(item, dict)
+        for op in item.values()
+        if isinstance(op, dict)
+    )
+    if has_protected and not bearer:
+        problems.append(
+            "Protected endpoints exist but no bearer security scheme is defined"
+        )
+
+    return problems
 
 
 def run_contract_checks(workspace, policy=None, timeout=120):
@@ -509,6 +641,25 @@ def run_contract_checks(workspace, policy=None, timeout=120):
             "Basic OpenAPI structure is valid.",
             exit_code=0,
         )
+
+        # ---- auth_contract: prerequisite consumability check (Change C) ----
+        # The Planner must emit an explicit auth contract (bearer scheme, public
+        # register/login, AuthResponse schema) so the Backend and Frontend build
+        # against the same model. This check runs before integration_e2e.
+        auth_problems = _validate_auth_contract(spec)
+        if auth_problems:
+            missing(
+                "auth_contract",
+                "Auth contract not frontend-consumable: " + "; ".join(auth_problems),
+            )
+        else:
+            add_result(
+                "auth_contract",
+                True,
+                "Auth contract is frontend-consumable: bearer security scheme, "
+                "public register/login, AuthResponse schema with token+username.",
+                exit_code=0,
+            )
 
         execute(
             "contract_conformance",

@@ -1,0 +1,148 @@
+"""Migration runner for schema evolution.
+
+Tracks applied migrations in a schema_migrations table and applies
+pending up migrations in order. Supports down migrations for rollback.
+Idempotent: safe to rerun, handles ALTER TABLE on existing columns.
+"""
+
+import os
+import sqlite3
+from pathlib import Path
+
+MIGRATIONS_DIR = Path(__file__).resolve().parent / "migrations"
+
+# Tables each migration is responsible for creating. Used to detect
+# when a migration was recorded as applied but its tables were dropped
+# (e.g. test fixtures that DROP tables then call init_db()).
+MIGRATION_TABLES = {
+    "001_initial.up": {"users", "tokens"},
+    "002_add_tasks.up": {"projects", "tasks"},
+    "003_add_auth_features.up": {"password_resets"},
+}
+
+
+def _get_conn():
+    DB_PATH = os.environ.get("AF_DB", str(Path(__file__).resolve().parent / "app.db"))
+    conn = sqlite3.connect(DB_PATH, timeout=10)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
+    return conn
+
+
+def _applied_migrations(conn):
+    """Return set of migration IDs already applied."""
+    try:
+        rows = conn.execute("SELECT migration_id FROM schema_migrations").fetchall()
+        return {r["migration_id"] for r in rows}
+    except sqlite3.OperationalError:
+        return set()
+
+
+def _existing_tables(conn):
+    """Return set of table names currently in the database."""
+    return {r["name"] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+
+
+def _migration_tables_exist(conn, migration_id: str) -> bool:
+    """Check that the tables a migration creates still exist."""
+    expected = MIGRATION_TABLES.get(migration_id, set())
+    if not expected:
+        return True
+    existing = _existing_tables(conn)
+    return expected.issubset(existing)
+
+
+def _execute_sql_statements(conn, sql_text: str):
+    """Execute SQL statements one at a time, ignoring idempotency errors.
+
+    Splits on semicolons and skips "duplicate column" / "table already exists"
+    errors so migrations are safe to rerun on existing databases.
+    """
+    for raw in sql_text.split(";"):
+        statement = raw.strip()
+        if not statement:
+            continue
+        try:
+            conn.execute(statement)
+        except sqlite3.OperationalError as e:
+            msg = str(e).lower()
+            if (
+                "duplicate column" in msg
+                or "already exists" in msg
+                or "duplicate table" in msg
+            ):
+                continue
+            raise
+
+
+def run_migrations():
+    """Apply all pending up migrations in order. Idempotent and safe to rerun."""
+    conn = _get_conn()
+    try:
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS schema_migrations (
+                migration_id TEXT PRIMARY KEY,
+                applied_at TIMESTAMP NOT NULL DEFAULT (datetime('now'))
+            )
+        """)
+        conn.commit()
+
+        applied = _applied_migrations(conn)
+
+        # Discover migration files: <id>.up.sql, sorted by filename for deterministic order
+        migration_files = sorted(MIGRATIONS_DIR.glob("*.up.sql"))
+
+        for migration_file in migration_files:
+            migration_id = migration_file.stem  # e.g. "001_initial"
+
+            if migration_id in applied:
+                # Skip only if the migration's tables still exist.
+                # If tables were dropped externally, fall through to re-apply.
+                if _migration_tables_exist(conn, migration_id):
+                    continue
+
+            up_sql = migration_file.read_text(encoding="utf-8")
+            _execute_sql_statements(conn, up_sql)
+            conn.execute(
+                "INSERT OR REPLACE INTO schema_migrations (migration_id) VALUES (?)",
+                (migration_id,),
+            )
+            conn.commit()
+    finally:
+        conn.close()
+
+
+def rollback_migration(migration_id: str):
+    """Roll back a specific migration by running its down SQL.
+
+    Raises FileNotFoundError if no down migration exists for the given id.
+    """
+    conn = _get_conn()
+    try:
+        down_file = MIGRATIONS_DIR / f"{migration_id.removesuffix('.up')}.down.sql"
+        if not down_file.exists():
+            raise FileNotFoundError(f"No down migration found for {migration_id}")
+
+        down_sql = down_file.read_text(encoding="utf-8")
+        _execute_sql_statements(conn, down_sql)
+        conn.execute(
+            "DELETE FROM schema_migrations WHERE migration_id = ?",
+            (migration_id,),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def migration_status():
+    """Return list of (migration_id, applied) tuples for all known migrations."""
+    conn = _get_conn()
+    try:
+        applied = _applied_migrations(conn)
+        migration_files = sorted(MIGRATIONS_DIR.glob("*.up.sql"))
+        return [
+            (migration_file.stem, migration_file.stem in applied)
+            for migration_file in migration_files
+        ]
+    finally:
+        conn.close()

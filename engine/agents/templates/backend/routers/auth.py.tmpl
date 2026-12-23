@@ -1,0 +1,158 @@
+"""Auth routes: register, login, logout, me, refresh, password reset, role-based."""
+
+import sqlite3
+
+from fastapi import APIRouter, Depends, HTTPException, Header
+
+from backend.auth import (
+    hash_password,
+    verify_password,
+    issue_token,
+    rotate_token,
+    revoke_token,
+    current_user,
+    require_role,
+    require_permission,
+    create_password_reset,
+    verify_password_reset,
+    mark_password_reset_used,
+    reset_password,
+)
+from backend.database import get_conn
+from backend.models import (
+    AuthResponse,
+    ErrorResponse,
+    LoginRequest,
+    RegisterRequest,
+    SuccessResponse,
+    RefreshRequest,
+    RefreshResponse,
+    PasswordResetRequest,
+    PasswordResetConfirm,
+)
+
+router = APIRouter()
+
+
+@router.post(
+    "/register",
+    response_model=AuthResponse,
+    status_code=201,
+    responses={400: {"model": ErrorResponse}, 409: {"model": ErrorResponse}},
+)
+def register(payload: RegisterRequest):
+    """Register a new user account (default role: member)."""
+    with get_conn() as conn:
+        existing = conn.execute(
+            "SELECT id FROM users WHERE username = ? OR email = ?",
+            (payload.username, payload.email),
+        ).fetchone()
+        if existing:
+            raise HTTPException(status_code=409, detail="Username or email already exists")
+        password_hash = hash_password(payload.password)
+        cur = conn.execute(
+            "INSERT INTO users (username, email, password_hash, role) VALUES (?, ?, ?, 'member')",
+            (payload.username, payload.email, password_hash),
+        )
+        user_id = cur.lastrowid
+        token, refresh_token = issue_token(conn, user_id)
+    return AuthResponse(token=token, username=payload.username, refresh_token=refresh_token)
+
+
+@router.post("/login", response_model=AuthResponse, responses={400: {"model": ErrorResponse}})
+def login(payload: LoginRequest):
+    """Log in and receive a bearer token + refresh token."""
+    with get_conn() as conn:
+        row = conn.execute(
+            "SELECT id, username, password_hash, role FROM users WHERE username = ?",
+            (payload.username,),
+        ).fetchone()
+        if not row or not verify_password(payload.password, row["password_hash"]):
+            raise HTTPException(status_code=400, detail="Invalid credentials")
+        token, refresh_token = issue_token(conn, row["id"])
+    return AuthResponse(token=token, username=row["username"], refresh_token=refresh_token)
+
+
+@router.post("/refresh", response_model=RefreshResponse, responses={401: {"model": ErrorResponse}})
+def refresh(payload: RefreshRequest):
+    """Rotate a refresh token: revoke the old pair, issue a new access token + refresh token."""
+    with get_conn() as conn:
+        result = rotate_token(conn, payload.refresh_token)
+        if result is None:
+            raise HTTPException(status_code=401, detail="invalid or expired refresh token")
+        token, new_refresh_token = result
+    return RefreshResponse(token=token, refresh_token=new_refresh_token)
+
+
+@router.post("/logout", response_model=SuccessResponse, responses={401: {"model": ErrorResponse}})
+def logout(
+    authorization: str | None = Header(default=None),
+    user: sqlite3.Row = Depends(current_user),
+):
+    """Log out (revoke the current bearer token and its refresh token)."""
+    if authorization and authorization.startswith("Bearer "):
+        token = authorization[len("Bearer "):]
+        with get_conn() as conn:
+            revoke_token(conn, token)
+    return SuccessResponse(ok=True)
+
+
+@router.get("/me", response_model=dict, responses={401: {"model": ErrorResponse}})
+def get_me(user: sqlite3.Row = Depends(current_user)):
+    """Get the current authenticated user's profile (includes role)."""
+    return {"id": user["id"], "username": user["username"], "role": user["role"]}
+
+
+@router.post(
+    "/password-reset/request",
+    response_model=SuccessResponse,
+    responses={400: {"model": ErrorResponse}},
+)
+def request_password_reset(payload: PasswordResetRequest):
+    """Request a password reset: generates a reset token for the email (if it exists).
+
+    In production, the token should be emailed to the user rather than returned.
+    """
+    with get_conn() as conn:
+        row = conn.execute("SELECT id FROM users WHERE email = ?", (payload.email,)).fetchone()
+        if not row:
+            # Do not reveal whether the email exists
+            return SuccessResponse(ok=True)
+        create_password_reset(conn, row["id"])
+    return SuccessResponse(ok=True)
+
+
+@router.post(
+    "/password-reset/confirm",
+    response_model=SuccessResponse,
+    responses={400: {"model": ErrorResponse}},
+)
+def confirm_password_reset(payload: PasswordResetConfirm):
+    """Confirm a password reset: validates the token and sets the new password."""
+    with get_conn() as conn:
+        user_id = verify_password_reset(conn, payload.token)
+        if user_id is None:
+            raise HTTPException(status_code=400, detail="invalid or expired reset token")
+        reset_password(conn, user_id, payload.new_password)
+        mark_password_reset_used(conn, payload.token)
+    return SuccessResponse(ok=True)
+
+
+# ---- Role-based endpoints --------------------------------------------------
+
+@router.get("/admin-only", response_model=dict, responses={403: {"model": ErrorResponse}})
+def admin_only(user: sqlite3.Row = Depends(require_role("admin"))):
+    """Endpoint accessible only by users with the 'admin' role."""
+    return {"message": "admin access granted", "user": user["username"], "role": user["role"]}
+
+
+@router.get("/manager-or-above", response_model=dict, responses={403: {"model": ErrorResponse}})
+def manager_or_above(user: sqlite3.Row = Depends(require_role("admin", "manager"))):
+    """Endpoint accessible by users with 'admin' or 'manager' roles."""
+    return {"message": "manager+ access granted", "user": user["username"], "role": user["role"]}
+
+
+@router.get("/member-or-above", response_model=dict, responses={403: {"model": ErrorResponse}})
+def member_or_above(user: sqlite3.Row = Depends(require_role("admin", "manager", "member"))):
+    """Endpoint accessible by any authenticated user."""
+    return {"message": "member+ access granted", "user": user["username"], "role": user["role"]}

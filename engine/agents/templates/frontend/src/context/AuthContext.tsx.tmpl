@@ -1,0 +1,42 @@
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { getToken, setToken, type PostLoginResponse } from "../api/generated";
+
+export interface AuthContextType {
+  user: string | null;
+  isAuthenticated: boolean;
+  login: (session: PostLoginResponse) => void;
+  logout: () => void;
+  pending: boolean;
+}
+
+export const AuthContext = createContext<AuthContextType | null>(null);
+
+/** Wraps the app in auth state. On mount it restores the session from localStorage
+ *  via the generated getToken()/setToken() helpers (the token is opaque — never decode it).
+ *  Call login({token, username}) after a successful api.postLogin() / api.postRegister(). */
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<string | null>(null);
+  const [pending, setPending] = useState(true);
+
+  useEffect(() => {
+    const token = getToken();
+    setUser(token ? "user" : null);
+    setPending(false);
+  }, []);
+
+  const login = (session: PostLoginResponse) => {
+    setToken(session.token);
+    setUser(session.username);
+  };
+
+  const logout = () => {
+    setToken(null);
+    setUser(null);
+  };
+
+  return (
+    <AuthContext.Provider value={{ user, isAuthenticated: !!user, login, logout, pending }}>
+      {children}
+    </AuthContext.Provider>
+  );
+}

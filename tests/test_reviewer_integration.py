@@ -33,6 +33,26 @@ def workspace(tmp_path: Path) -> Path:
     write_artifacts(tmp_path, asyncio.run(PlannerAgent(r).plan("arcade", "s1")))
     (tmp_path / "backend").mkdir()
     (tmp_path / "backend" / "app.py").write_text("x = 1\n\n\ndef total(a, b):\n    return a - b\n", encoding="utf-8")
+
+    # Patch contract to include AuthResponse schema (auth_contract prerequisite).
+    # The arcade contract has register/login + bearer but no AuthResponse schema.
+    import yaml
+    from engine.planner.artifacts import schema_to_typescript
+    contract_path = tmp_path / "contract" / "openapi.yaml"
+    spec = yaml.safe_load(contract_path.read_text(encoding="utf-8"))
+    schemas = spec.setdefault("components", {}).setdefault("schemas", {})
+    if "AuthResponse" not in schemas:
+        schemas["AuthResponse"] = {
+            "type": "object",
+            "properties": {
+                "token": {"type": "string"},
+                "username": {"type": "string"},
+            },
+            "required": ["token", "username"],
+        }
+    contract_path.write_text(yaml.safe_dump(spec, sort_keys=False), encoding="utf-8")
+    # Regenerate types.ts so contract_drift stays consistent with the patched contract.
+    (tmp_path / "types.ts").write_text(schema_to_typescript(spec), encoding="utf-8")
     return tmp_path
 
 
@@ -49,10 +69,14 @@ FAIL = EngineCheck(name="pytest", passed=False, exit_code=1, duration_ms=900,
 def test_required_failure_rejects_and_advisory_failure_does_not(tmp_path, monkeypatch):
     ws = workspace(tmp_path)
     fake_suites(monkeypatch, [PASS])
+    # No real FastAPI backend in the test workspace: mock the E2E gate as passing.
+    monkeypatch.setattr(af, "run_e2e_auth_flow", lambda ws, spec: (True, "mocked e2e pass"))
     rep = af.review(ws, None, None, "s", 1, with_frontend=False)
     names = {c["name"]: c for c in rep["checks"]}
-    assert {"contract", "contract_conformance", "contract_drift", "backend: pytest", "security"} <= set(names)
+    assert {"contract", "auth_contract", "contract_conformance", "contract_drift",
+            "backend: pytest", "integration_e2e", "security"} <= set(names)
     assert names["security"]["required"] is False and names["contract_drift"]["required"] is True
+    assert names["auth_contract"]["required"] is True and names["integration_e2e"]["required"] is True
     assert rep["verdict"] == "approve", rep["summary"]
 
     fake_suites(monkeypatch, [FAIL])
@@ -63,6 +87,7 @@ def test_required_failure_rejects_and_advisory_failure_does_not(tmp_path, monkey
 def test_not_executed_required_check_rejects(tmp_path, monkeypatch):
     ws = workspace(tmp_path)
     fake_suites(monkeypatch, [PASS], [EngineCheck(name="served with backend", passed=True, skipped=True, log="backend did not import")])
+    monkeypatch.setattr(af, "run_e2e_auth_flow", lambda ws, spec: (True, "mocked e2e pass"))
     rep = af.review(ws, None, None, "s", 1, with_frontend=True)
     served = next(c for c in rep["checks"] if c["name"] == "frontend: served with backend")
     assert served["skipped"] and not served["passed"] and rep["verdict"] == "reject"
@@ -72,6 +97,7 @@ def test_contract_drift_is_required(tmp_path, monkeypatch):
     ws = workspace(tmp_path)
     (ws / "types.ts").write_text("export interface Nothing {}\n", encoding="utf-8")
     fake_suites(monkeypatch, [PASS])
+    monkeypatch.setattr(af, "run_e2e_auth_flow", lambda ws, spec: (True, "mocked e2e pass"))
     assert af.review(ws, None, None, "s", 1, with_frontend=False)["verdict"] == "reject"
 
 
@@ -93,6 +119,7 @@ def test_zero_false_approvals_over_random_check_sets():
 def test_events_are_emitted_in_order(tmp_path, monkeypatch):
     ws = workspace(tmp_path)
     fake_suites(monkeypatch, [FAIL])
+    monkeypatch.setattr(af, "run_e2e_auth_flow", lambda ws, spec: (True, "mocked e2e pass"))
     seen: list[dict] = []
     af.review(ws, None, None, "s", 2, with_frontend=False, emitter=EventEmitter("run_1", seen.append))
     kinds = [e["event"] for e in seen]

@@ -8,6 +8,7 @@ import json
 
 DEFAULT_POLICY: dict[str, str] = {
     "contract": "required",
+    "auth_contract": "required",
     "backend_lint": "advisory",
     "backend_types": "advisory",
     "backend_tests": "required",
@@ -17,7 +18,7 @@ DEFAULT_POLICY: dict[str, str] = {
     "frontend_types": "required",
     "frontend_tests": "required",
     "contract_drift": "required",
-    "integration_e2e": "advisory",
+    "integration_e2e": "required",
     "security": "advisory",
 }
 

@@ -6,6 +6,8 @@ Reviewer re-runs its own checks independently.
 from __future__ import annotations
 
 import re
+import signal
+import subprocess
 import time
 from pathlib import Path
 
@@ -111,6 +113,270 @@ for f in fails:
 sys.exit(1 if fails else 0)
 '''
 
+# ---- 5.1 Integration test: live uvicorn server + httpx smoke test ----------
+INTEGRATION_TEST = r'''
+import json, os, sys, tempfile, time, subprocess
+from pathlib import Path
+
+os.environ["AF_DB"] = os.path.join(tempfile.mkdtemp(), "integration.db")
+sys.path.insert(0, os.getcwd())
+
+try:
+    import httpx
+except ImportError:
+    print("httpx not installed; integration test skipped")
+    sys.exit(0)
+
+# Start uvicorn server
+server_proc = subprocess.Popen(
+    [sys.executable, "-m", "uvicorn", "backend.main:app",
+     "--host", "127.0.0.1", "--port", "18765"],
+    stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+)
+
+fails = []
+try:
+    base_url = "http://127.0.0.1:18765"
+    # Wait for server to be ready
+    ready = False
+    for _ in range(50):
+        try:
+            r = httpx.get(f"{base_url}/api/health", timeout=1.0)
+            if r.status_code == 200:
+                ready = True
+                break
+        except Exception:
+            time.sleep(0.2)
+    if not ready:
+        print("FAIL: uvicorn server did not start within 10s")
+        sys.exit(1)
+
+    # Test: register
+    r = httpx.post(f"{base_url}/api/auth/register", json={
+        "username": "integration_user",
+        "email": "integration@example.com",
+        "password": "password123",
+    })
+    if r.status_code != 201:
+        fails.append(f"register: expected 201, got {r.status_code}: {r.text[:200]}")
+
+    # Test: login
+    token = None
+    r = httpx.post(f"{base_url}/api/auth/login", json={
+        "username": "integration_user",
+        "password": "password123",
+    })
+    if r.status_code != 200:
+        fails.append(f"login: expected 200, got {r.status_code}: {r.text[:200]}")
+    else:
+        token = r.json().get("token")
+
+    # Test: protected endpoint without token -> 401/403
+    r = httpx.get(f"{base_url}/api/auth/me")
+    if r.status_code not in (401, 403):
+        fails.append(f"me without token: expected 401/403, got {r.status_code}")
+
+    # Test: protected endpoint with token -> 200
+    if token:
+        r = httpx.get(f"{base_url}/api/auth/me",
+                      headers={"Authorization": f"Bearer {token}"})
+        if r.status_code != 200:
+            fails.append(f"me with token: expected 200, got {r.status_code}")
+        else:
+            body = r.json()
+            if body.get("username") != "integration_user":
+                fails.append(f"me with token: username mismatch: {body}")
+
+    # Test: create project
+    if token:
+        r = httpx.post(f"{base_url}/api/projects/", json={
+            "name": "Integration Project",
+            "description": "Test",
+            "color": "#4f46e5",
+        }, headers={"Authorization": f"Bearer {token}"})
+        if r.status_code != 201:
+            fails.append(f"create project: expected 201, got {r.status_code}: {r.text[:200]}")
+        else:
+            project_id = r.json().get("id")
+            # Test: get project
+            if project_id:
+                r = httpx.get(f"{base_url}/api/projects/{project_id}",
+                              headers={"Authorization": f"Bearer {token}"})
+                if r.status_code != 200:
+                    fails.append(f"get project: expected 200, got {r.status_code}")
+
+    if fails:
+        for f in fails:
+            print(f"FAIL {f}")
+        sys.exit(1)
+    print("All integration tests passed")
+    sys.exit(0)
+
+finally:
+    server_proc.terminate()
+    try:
+        server_proc.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        server_proc.kill()
+'''
+
+# ---- 5.4 Performance test: 100 concurrent requests, <200ms each ------------
+PERFORMANCE_TEST = r'''
+import json, os, sys, tempfile, time, asyncio, subprocess
+from pathlib import Path
+
+os.environ["AF_DB"] = os.path.join(tempfile.mkdtemp(), "perf.db")
+sys.path.insert(0, os.getcwd())
+
+try:
+    import httpx
+except ImportError:
+    print("httpx not installed; performance test skipped")
+    sys.exit(0)
+
+# Start uvicorn server
+server_proc = subprocess.Popen(
+    [sys.executable, "-m", "uvicorn", "backend.main:app",
+     "--host", "127.0.0.1", "--port", "18766"],
+    stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+)
+
+fails = []
+try:
+    base_url = "http://127.0.0.1:18766"
+    # Wait for server to be ready
+    ready = False
+    for _ in range(50):
+        try:
+            r = httpx.get(f"{base_url}/api/health", timeout=1.0)
+            if r.status_code == 200:
+                ready = True
+                break
+        except Exception:
+            time.sleep(0.2)
+    if not ready:
+        print("FAIL: uvicorn server did not start within 10s")
+        sys.exit(1)
+
+    # Get a token for authenticated requests
+    r = httpx.post(f"{base_url}/api/auth/register", json={
+        "username": "perf_user",
+        "email": "perf@example.com",
+        "password": "password123",
+    })
+    r = httpx.post(f"{base_url}/api/auth/login", json={
+        "username": "perf_user",
+        "password": "password123",
+    })
+    token = r.json().get("token") if r.status_code == 200 else None
+
+    async def fetch(client, url, headers):
+        start = time.perf_counter()
+        try:
+            r = await client.get(url, headers=headers, timeout=5.0)
+            elapsed_ms = (time.perf_counter() - start) * 1000
+            return r.status_code, elapsed_ms
+        except Exception as e:
+            return None, str(e)
+
+    async def run_perf():
+        headers = {"Authorization": f"Bearer {token}"} if token else {}
+        async with httpx.AsyncClient() as client:
+            tasks = [fetch(client, f"{base_url}/api/health", headers) for _ in range(100)]
+            results = await asyncio.gather(*tasks)
+        return results
+
+    results = asyncio.run(run_perf())
+
+    slow = 0
+    errors = 0
+    max_ms = 0
+    for status_code, elapsed in results:
+        if isinstance(elapsed, str):
+            errors += 1
+            continue
+        max_ms = max(max_ms, elapsed)
+        if elapsed > 200:
+            slow += 1
+        if status_code != 200:
+            errors += 1
+
+    if errors:
+        fails.append(f"{errors} requests returned non-200 or errored")
+    if slow:
+        fails.append(f"{slow} of 100 requests exceeded 200ms (max: {max_ms:.0f}ms)")
+    if max_ms > 200:
+        fails.append(f"max response time {max_ms:.0f}ms exceeded 200ms threshold")
+
+    if fails:
+        for f in fails:
+            print(f"FAIL {f}")
+        sys.exit(1)
+    print(f"All 100 concurrent requests completed within 200ms (max: {max_ms:.0f}ms)")
+    sys.exit(0)
+
+finally:
+    server_proc.terminate()
+    try:
+        server_proc.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        server_proc.kill()
+'''
+
+# ---- 5.5 Contract drift detection: compare declared vs implemented routes --
+CONTRACT_DRIFT_TEST = r'''
+import json, os, sys, tempfile
+from pathlib import Path
+
+os.environ["AF_DB"] = os.path.join(tempfile.mkdtemp(), "drift.db")
+sys.path.insert(0, os.getcwd())
+
+from backend.main import app
+
+fails = []
+
+# Collect declared contract endpoints
+contract_path = Path(".agentforge/contract.json")
+if not contract_path.exists():
+    print("FAIL: contract.json not found; cannot run drift detection")
+    sys.exit(1)
+
+contract = json.loads(contract_path.read_text())
+declared = set()
+for ep in contract.get("endpoints", []):
+    method = ep.get("method", "").upper()
+    path = ep.get("path", "")
+    declared.add((method, path))
+
+# Collect implemented routes from FastAPI app
+implemented = set()
+for route in app.routes:
+    methods = getattr(route, "methods", None) or set()
+    path = getattr(route, "path", "")
+    if path.startswith("/api"):
+        for m in methods:
+            implemented.add((m.upper(), path))
+
+# Check for declared but missing endpoints
+missing = declared - implemented
+if missing:
+    for method, path in sorted(missing):
+        fails.append(f"contract drift: {method} {path} declared in contract but not implemented")
+
+# Check for implemented but undeclared endpoints (warning only, not failure)
+extra = implemented - declared
+if extra:
+    for method, path in sorted(extra):
+        print(f"NOTE: {method} {path} implemented but not in contract (non-breaking)")
+
+if fails:
+    for f in fails:
+        print(f"FAIL {f}")
+    sys.exit(1)
+print(f"Contract drift check passed: {len(declared)} declared endpoints all implemented")
+sys.exit(0)
+'''
+
 
 FRAME_RE = re.compile(r"^\S.*:\d+: in \S+")
 
@@ -167,4 +433,25 @@ def run_backend_checks(root: Path, contract: Contract, runner: Runner) -> list[C
     check("pytest", ["python", "-m", "pytest", "-q", "--tb=short", "-p", "no:cacheprovider", "backend"], 180,
           condense=condense_pytest)
     check("contract test", ["python", ".agentforge/contract_test.py"], 120)
+
+    # ---- 5.6 Security scanning: bandit with stricter rules -----------------
+    bandit = check("security (bandit)", ["python", "-m", "bandit", "--no-cache",
+                                         "--severity", "medium",
+                                         "--select", "B301,B302,B303,B305,B306,B307,B308,B309,B310,B311,B313,B314,B315,B316,B317,B318,B319,B320,B321,B322,B323,B324,B325,B326,B327,B328,B329,B330,B331",
+                                         "backend"], 60)
+    if "No module named bandit" in bandit.log or bandit.exit_code == 127:
+        bandit.passed, bandit.skipped, bandit.log = True, True, "bandit not installed; skipped"
+
+    # ---- 5.1 Integration test: live uvicorn server + httpx smoke test ------
+    (tools / "integration_test.py").write_text(INTEGRATION_TEST, encoding="utf-8")
+    check("integration test (uvicorn + httpx)", ["python", ".agentforge/integration_test.py"], 60)
+
+    # ---- 5.4 Performance test: 100 concurrent requests, <200ms each --------
+    (tools / "performance_test.py").write_text(PERFORMANCE_TEST, encoding="utf-8")
+    check("performance test (100 concurrent, <200ms)", ["python", ".agentforge/performance_test.py"], 60)
+
+    # ---- 5.5 Contract drift detection --------------------------------------
+    (tools / "contract_drift_test.py").write_text(CONTRACT_DRIFT_TEST, encoding="utf-8")
+    check("contract drift detection", ["python", ".agentforge/contract_drift_test.py"], 60)
+
     return results

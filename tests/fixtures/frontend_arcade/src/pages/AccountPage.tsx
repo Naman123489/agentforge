@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from "react";
-import { api, setToken } from "../api/generated";
+import { api } from "../api/generated";
 import { Alert, Button, Card, Field } from "../components/ui";
 import { useAction } from "../lib/useAction";
+import { useAuth } from "../hooks/useAuth";
 
 export default function AccountPage({ onLoggedIn }: { onLoggedIn: (username: string) => void }) {
   const [mode, setMode] = useState<"login" | "register">("login");
@@ -10,6 +11,7 @@ export default function AccountPage({ onLoggedIn }: { onLoggedIn: (username: str
   const [invalidMsg, setInvalidMsg] = useState<string | null>(null);
   const auth = useAction((body: { username: string; password: string }) =>
     mode === "login" ? api.postLogin(body) : api.postRegister(body));
+  const { login } = useAuth();
   const invalid = username.trim().length < 3 || password.length < 6;
 
   const submit = async (e: FormEvent) => {
@@ -18,7 +20,7 @@ export default function AccountPage({ onLoggedIn }: { onLoggedIn: (username: str
     if (invalid) return;
     const session = await auth.run({ username: username.trim(), password });
     if (session) {
-      setToken(session.token);
+      login(session);
       onLoggedIn(session.username);
     }
   };
